@@ -7,18 +7,11 @@ export interface Track {
   category: Category;
 }
 
-export type Category =
-  | 'miguel'
-  | 'neck-hurt'
-  | 'vhm4d'
-  | 'montagem'
-  | 'slowed';
+export type Category = 'miguel' | 'neck-hurt' | 'slowed';
 
 export const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'miguel', label: 'Miguel Funk' },
   { id: 'neck-hurt', label: 'Neck Hurt' },
-  { id: 'vhm4d', label: 'VHM4D' },
-  { id: 'montagem', label: 'Montagem' },
   { id: 'slowed', label: 'Slowed / Reverb' },
 ];
 
@@ -257,147 +250,5 @@ export const TRACKS: Track[] = [
     youtubeId: 'k-qvt50WbNs',
     tags: ['neck hurt', 'rupert'],
     category: 'neck-hurt',
-  },
-
-  // ── MONTAGEM ──────────────────────────────────────────────────────────────
-  {
-    id: 'montagem-vocal-espaxial',
-    title: 'MONTAGEM VOCAL ESPAXIAL RITMADA (Slowed)',
-    artist: 'DJ DYLANFK, dj llk, DJ BNF, UNIXZZ08',
-    youtubeId: 'Y6DG3gQ7Wvs',
-    tags: ['montagem', 'vocal', 'slowed'],
-    category: 'slowed',
-  },
-  {
-    id: 'montagem-vocal-espaxial-sped',
-    title: 'MONTAGEM VOCAL ESPAXIAL (Sped Up)',
-    artist: 'DJ DYLANFK',
-    youtubeId: 'wCJj7tSU4ac',
-    tags: ['montagem', 'vocal', 'sped up'],
-    category: 'montagem',
-  },
-  {
-    id: 'montagem-cozes-abece',
-    title: 'MONTAGEM COZES ABECE (Vocal Remix)',
-    artist: 'ScytherMane',
-    youtubeId: 'NkQoZjK583U',
-    tags: ['montagem', 'vocal', 'anime'],
-    category: 'montagem',
-  },
-  {
-    id: 'montagem-cozes-abece-tiktok',
-    title: 'MONTAGEM COZES ABECE — Vocal Remix (TikTok)',
-    artist: 'Funkeros',
-    youtubeId: 'cjxk_IHVv8Y',
-    tags: ['montagem', 'vocal', 'tiktok'],
-    category: 'montagem',
-  },
-
-  // ── VHM4D ─────────────────────────────────────────────────────────────────
-  {
-    id: 'vhm4d-goofy-laugh',
-    title: 'GOOFY LAUGH FUNK (Official Audio)',
-    artist: 'VHM4D',
-    youtubeId: '5u0m83yc-CE',
-    tags: ['vhm4d', 'goofy', 'laugh'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-iphonk',
-    title: 'Iphonk',
-    artist: 'VHM4D',
-    youtubeId: 'Per6Hjn-KxE',
-    tags: ['vhm4d', 'iphonk'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-windows-brazil',
-    title: 'WINDOWS IN BRAZIL',
-    artist: 'VHM4D',
-    youtubeId: 'Kw1C7s7RIgY',
-    tags: ['vhm4d', 'windows'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-girl-like-me',
-    title: 'Girl Like Me Funk',
-    artist: 'VHM4D',
-    youtubeId: 'XAcZ3pLg5j8',
-    tags: ['vhm4d', 'girl like me'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-silly-dog',
-    title: 'Silly Dog Funk',
-    artist: 'VHM4D',
-    youtubeId: '3b4s2AX5J6U',
-    tags: ['vhm4d', 'silly dog'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-crumbl',
-    title: 'CRUMBL FUNK',
-    artist: 'VHM4D',
-    youtubeId: 'ixSTPc81dUQ',
-    tags: ['vhm4d', 'crumbl'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-narwhals',
-    title: 'Narwhals Funk — VHM4D',
-    artist: 'VHM4D / 5DZM Music',
-    youtubeId: '8sb39Xu3Vrw',
-    tags: ['vhm4d', 'narwhals'],
-    category: 'vhm4d',
-  },
-  {
-    id: 'vhm4d-old-speaker',
-    title: 'Old Speaker Funk',
-    artist: 'VHM4D',
-    youtubeId: 'VyfVQDj-Yvc',
-    tags: ['vhm4d', 'old speaker'],
-    category: 'vhm4d',
-  },
-
-  // ── Extra bangers ─────────────────────────────────────────────────────────
-  {
-    id: 'slickback-funk',
-    title: 'SLICKBACK FUNK',
-    artist: 'reallyhydro',
-    youtubeId: 'CD_ye3XxenI',
-    tags: ['slickback', 'funk', 'viral'],
-    category: 'montagem',
-  },
-  {
-    id: 'slick-back-funk-2',
-    title: 'SLICK BACK FUNK',
-    artist: 'Nateki',
-    youtubeId: 'SQHbBfl16D4',
-    tags: ['slickback', 'funk'],
-    category: 'montagem',
-  },
-  {
-    id: 'homage-funk',
-    title: 'HOMAGE FUNK',
-    artist: 'KIXIA',
-    youtubeId: 'PuI8O28VZEM',
-    tags: ['homage', 'funk'],
-    category: 'montagem',
-  },
-  {
-    id: 'sleeping-city-funk',
-    title: 'Sleeping City Funk (Super Slowed)',
-    artist: 'DJ Raulipues',
-    youtubeId: 'YTnlPh_TSFw',
-    tags: ['slowed', 'sleeping city'],
-    category: 'slowed',
-  },
-  {
-    id: 'last-chance-funk',
-    title: 'LAST CHANCE FUNK (Alt Version Ultra Slowed)',
-    artist: 'TEENWXVE',
-    youtubeId: '9lBD7QQmoYE',
-    tags: ['slowed', 'last chance'],
-    category: 'slowed',
   },
 ];
