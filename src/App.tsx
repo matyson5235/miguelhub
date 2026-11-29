@@ -1,520 +1,211 @@
-import { Disc3, SlidersHorizontal, Upload } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AudioTransport } from './audio/AudioTransport';
-import { MontagemSynthEngine } from './audio/MontagemSynthEngine';
-import {
-  renderCustomBufferToWavBlob,
-  renderVariantToWavBlob,
-} from './audio/WavExporter';
-import { CatalogEngine } from './catalog/CatalogEngine';
-import { DeckPlayerBar } from './components/DeckPlayerBar';
-import { FxRackDrawer } from './components/FxRackDrawer';
-import { ShowcaseStage } from './components/ShowcaseStage';
-import { VaultBrowser, type VaultViewMode } from './components/VaultBrowser';
-import type {
-  CatalogFilter,
-  Crate,
-  CustomAudioSlot,
-  EditPresetId,
-  FxRackState,
-  SavedFxPreset,
-  TrackVariant,
-} from './domain/types';
-import { CrateStorage, type StorageLike } from './storage/CrateStorage';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CATEGORIES, TRACKS, type Category, type Track } from './data/tracks';
 
-export interface AppProps {
-  transport?: AudioTransport;
-  storage?: StorageLike;
-}
+// ─── YouTube embed modal ───────────────────────────────────────────────────
 
-const HOTKEY_PRESETS: readonly EditPresetId[] = [
-  'original',
-  'slowed',
-  'super-slowed',
-  'bass-boosted',
-  'overdrive',
-  '8d-spatial',
-];
-
-export default function App({ transport: injectedTransport, storage }: AppProps) {
-  const catalog = useMemo(() => new CatalogEngine(), []);
-  const stats = useMemo(() => catalog.getStats(), [catalog]);
-  const presets = useMemo(() => catalog.getPresets(), [catalog]);
-  const featuredDrops = useMemo(() => catalog.getFeaturedDrops(), [catalog]);
-
-  const store = useMemo(() => new CrateStorage(storage), [storage]);
-
-  const ownedTransportRef = useRef<AudioTransport | null>(null);
-  const transport = useMemo(() => {
-    if (injectedTransport) return injectedTransport;
-    if (!ownedTransportRef.current) {
-      ownedTransportRef.current = new MontagemSynthEngine();
-    }
-    return ownedTransportRef.current;
-  }, [injectedTransport]);
+function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
     return () => {
-      if (ownedTransportRef.current) {
-        ownedTransportRef.current.dispose();
-        ownedTransportRef.current = null;
-      }
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
     };
-  }, []);
-
-  const initialVariant = useMemo(
-    () =>
-      catalog.getVariantById('montagem-neck-hurt__super-slowed') ??
-      catalog.queryVariants({})[0],
-    [catalog],
-  );
-
-  const [activeVariant, setActiveVariant] = useState<TrackVariant>(initialVariant);
-  const [activeCustom, setActiveCustom] = useState<{
-    slot: CustomAudioSlot;
-    buffer: AudioBuffer;
-  } | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [fxState, setFxState] = useState<FxRackState>(() => ({
-    ...initialVariant.fxDefaults,
-  }));
-  const [hasLoadedInTransport, setHasLoadedInTransport] = useState(false);
-
-  const [viewMode, setViewMode] = useState<VaultViewMode>('grouped');
-  const [filter, setFilter] = useState<CatalogFilter>({
-    query: '',
-    subgenre: 'all',
-    presetId: 'all',
-    favoritesOnly: false,
-    sortBy: 'catalog',
-  });
-  const [favoriteList, setFavoriteList] = useState<string[]>(() => store.getFavorites());
-  const [recentList, setRecentList] = useState<string[]>(() => store.getRecentlyPlayed());
-  const [recentOnly, setRecentOnly] = useState(false);
-  const [crates, setCrates] = useState<Crate[]>(() => store.getCrates());
-  const [savedFxPresets, setSavedFxPresets] = useState<SavedFxPreset[]>(() =>
-    store.getSavedFxPresets(),
-  );
-  const [activeCrateId, setActiveCrateId] = useState<string | 'all'>('all');
-
-  const [isFxOpen, setIsFxOpen] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [progress, setProgress] = useState({ currentSeconds: 0, loopDurationSeconds: 16 });
-
-  const favoriteIds = useMemo(() => new Set(favoriteList), [favoriteList]);
-  const crateVariantIds = useMemo(() => {
-    if (recentOnly) {
-      const recentSet = new Set(recentList);
-      if (activeCrateId === 'all') return recentSet;
-      const crateSet = new Set(crates.find((c) => c.id === activeCrateId)?.variantIds ?? []);
-      return new Set([...recentSet].filter((id) => crateSet.has(id)));
-    }
-    if (activeCrateId === 'all') return undefined;
-    const found = crates.find((c) => c.id === activeCrateId);
-    return found ? new Set(found.variantIds) : undefined;
-  }, [activeCrateId, crates, recentList, recentOnly]);
-
-  const effectiveFilter = useMemo<CatalogFilter>(
-    () => ({
-      ...filter,
-      favoriteIds,
-      crateVariantIds,
-    }),
-    [filter, favoriteIds, crateVariantIds],
-  );
-
-  const flatResults = useMemo(
-    () => catalog.queryVariants(effectiveFilter),
-    [catalog, effectiveFilter],
-  );
-
-  const groupedResults = useMemo(
-    () => catalog.queryGroupedFamilies(effectiveFilter),
-    [catalog, effectiveFilter],
-  );
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = window.setInterval(() => {
-      const snap = transport.getPlaybackProgress();
-      setProgress({
-        currentSeconds: snap.currentSeconds,
-        loopDurationSeconds: snap.loopDurationSeconds,
-      });
-    }, 150);
-    return () => window.clearInterval(interval);
-  }, [isPlaying, transport]);
-
-  const playVariant = useCallback(
-    async (variant: TrackVariant, preserveCustomFx = false) => {
-      setErrorMessage(null);
-      const nextFx = preserveCustomFx ? fxState : { ...variant.fxDefaults };
-      setActiveCustom(null);
-      setActiveVariant(variant);
-      setFxState(nextFx);
-      setIsPlaying(true);
-      setHasLoadedInTransport(true);
-      setRecentList(store.recordPlay(variant.id));
-      try {
-        await transport.playVariant(variant, nextFx);
-      } catch (err) {
-        setIsPlaying(false);
-        setErrorMessage(
-          err instanceof Error ? err.message : 'Browser blocked audio start; click Play again.',
-        );
-      }
-    },
-    [fxState, store, transport],
-  );
-
-  const handleTogglePlay = useCallback(async () => {
-    setErrorMessage(null);
-    if (isPlaying) {
-      transport.pause();
-      setIsPlaying(false);
-      return;
-    }
-
-    try {
-      if (hasLoadedInTransport) {
-        await transport.resume();
-        setIsPlaying(true);
-      } else if (activeCustom) {
-        await transport.playCustomAudio(activeCustom.slot, activeCustom.buffer, fxState);
-        setHasLoadedInTransport(true);
-        setIsPlaying(true);
-      } else {
-        await playVariant(activeVariant, true);
-      }
-    } catch (err) {
-      setIsPlaying(false);
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to start audio playback.');
-    }
-  }, [activeCustom, activeVariant, fxState, hasLoadedInTransport, isPlaying, playVariant, transport]);
-
-  const handleStepTrack = useCallback(
-    (delta: number) => {
-      const list = flatResults.length > 0 ? flatResults : catalog.queryVariants({});
-      const currentIdx = list.findIndex((v) => v.id === activeVariant.id);
-      const safeIdx = currentIdx === -1 ? 0 : currentIdx;
-      const nextIdx = (safeIdx + delta + list.length) % list.length;
-      void playVariant(list[nextIdx]);
-    },
-    [activeVariant.id, catalog, flatResults, playVariant],
-  );
-
-  const handleRandomDrop = useCallback(() => {
-    const pool = flatResults.length > 0 ? flatResults : catalog.queryVariants({});
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    if (pick) {
-      void playVariant(pick);
-    }
-  }, [catalog, flatResults, playVariant]);
-
-  const handleSelectPresetForActiveFamily = useCallback(
-    (presetId: EditPresetId) => {
-      const next = catalog.getVariantById(`${activeVariant.familyId}__${presetId}`);
-      if (next) {
-        void playVariant(next);
-      }
-    },
-    [activeVariant.familyId, catalog, playVariant],
-  );
-
-  const handleChangeFx = useCallback(
-    (next: FxRackState) => {
-      setFxState(next);
-      transport.updateFx(next);
-    },
-    [transport],
-  );
-
-  const handleResetFx = useCallback(() => {
-    const base = { ...activeVariant.fxDefaults };
-    setFxState(base);
-    transport.updateFx(base);
-  }, [activeVariant.fxDefaults, transport]);
-
-  const handleSaveFxPreset = useCallback(
-    (name: string) => {
-      store.saveFxPreset(name, fxState);
-      setSavedFxPresets(store.getSavedFxPresets());
-    },
-    [fxState, store],
-  );
-
-  const handleDeleteFxPreset = useCallback(
-    (presetId: string) => {
-      store.deleteFxPreset(presetId);
-      setSavedFxPresets(store.getSavedFxPresets());
-    },
-    [store],
-  );
-
-  const handleToggleFavorite = useCallback(
-    (variantId: string) => {
-      setFavoriteList(store.toggleFavorite(variantId));
-    },
-    [store],
-  );
-
-  const handleCreateCrate = useCallback(
-    (name: string) => {
-      const created = store.createCrate(name);
-      setCrates(store.getCrates());
-      setActiveCrateId(created.id);
-    },
-    [store],
-  );
-
-  const handleDeleteCrate = useCallback(
-    (crateId: string) => {
-      store.deleteCrate(crateId);
-      setCrates(store.getCrates());
-      if (activeCrateId === crateId) {
-        setActiveCrateId('all');
-      }
-    },
-    [activeCrateId, store],
-  );
-
-  const handleAddVariantToCrate = useCallback(
-    (crateId: string, variantId: string) => {
-      store.addVariantToCrate(crateId, variantId);
-      setCrates(store.getCrates());
-    },
-    [store],
-  );
-
-  const handleRemoveVariantFromCrate = useCallback(
-    (crateId: string, variantId: string) => {
-      store.removeVariantFromCrate(crateId, variantId);
-      setCrates(store.getCrates());
-    },
-    [store],
-  );
-
-  const handleLoadLocalFile = useCallback(
-    async (file: File) => {
-      setErrorMessage(null);
-      try {
-        const decoded = await transport.decodeAudioFile(file);
-        await transport.playCustomAudio(decoded.slot, decoded.buffer, fxState);
-        setActiveCustom(decoded);
-        setHasLoadedInTransport(true);
-        setIsPlaying(true);
-      } catch {
-        setIsPlaying(false);
-        setErrorMessage(
-          `Could not decode "${file.name}". Try a standard MP3, WAV, or OGG file.`,
-        );
-      }
-    },
-    [fxState, transport],
-  );
-
-  const handleClearCustomSlot = useCallback(() => {
-    transport.stop();
-    setActiveCustom(null);
-    setHasLoadedInTransport(false);
-    setIsPlaying(false);
-  }, [transport]);
-
-  const handleExportWav = useCallback(async () => {
-    setErrorMessage(null);
-    setIsExporting(true);
-    try {
-      const blob = activeCustom
-        ? await renderCustomBufferToWavBlob(activeCustom.buffer, fxState)
-        : await renderVariantToWavBlob(activeVariant, fxState, 8);
-
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      const fileSlug = activeCustom
-        ? `${activeCustom.slot.fileName.replace(/\.[^.]+$/, '')}-miguelhub-fx`
-        : activeVariant.id;
-      anchor.href = url;
-      anchor.download = `${fileSlug}.wav`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    } catch {
-      setErrorMessage('WAV export failed in this browser context. Try playing a drop first.');
-    } finally {
-      setIsExporting(false);
-    }
-  }, [activeCustom, activeVariant, fxState]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-
-      if (event.code === 'Space') {
-        if (tag === 'BUTTON' || tag === 'A') return;
-        event.preventDefault();
-        void handleTogglePlay();
-      } else if (event.key.toLowerCase() === 'r') {
-        event.preventDefault();
-        handleRandomDrop();
-      } else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'n') {
-        event.preventDefault();
-        handleStepTrack(1);
-      } else if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'p') {
-        event.preventDefault();
-        handleStepTrack(-1);
-      } else if (event.key >= '1' && event.key <= '6') {
-        const presetId = HOTKEY_PRESETS[Number(event.key) - 1];
-        if (presetId) {
-          event.preventDefault();
-          handleSelectPresetForActiveFamily(presetId);
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    handleRandomDrop,
-    handleSelectPresetForActiveFamily,
-    handleStepTrack,
-    handleTogglePlay,
-  ]);
-
-  const progressRatio =
-    progress.loopDurationSeconds > 0
-      ? progress.currentSeconds / progress.loopDurationSeconds
-      : 0;
+  }, [onClose]);
 
   return (
-    <div>
-      <header className="rig-header">
-        <div className="rig-header-inner">
-          <a href="#top" className="brand-mark" id="top">
-            <Disc3 size={22} strokeWidth={2} className="brand-accent" aria-hidden="true" />
-            <span className="brand-word">
-              MIGUEL<span className="brand-accent">HUB</span>
+    <div
+      ref={overlayRef}
+      className="modal-overlay"
+      onClick={(e) => {
+        if (e.target === overlayRef.current) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={track.title}
+    >
+      <div className="modal-box">
+        <button
+          className="modal-close"
+          onClick={onClose}
+          aria-label="Close"
+          type="button"
+          style={{ touchAction: 'manipulation' }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+        <div className="modal-meta">
+          <p className="modal-title">{track.title}</p>
+          <p className="modal-artist">{track.artist}</p>
+        </div>
+        <div className="embed-wrap">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&rel=0&modestbranding=1`}
+            title={track.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            loading="lazy"
+          />
+        </div>
+        <div className="modal-tags">
+          {track.tags.map((t) => (
+            <span key={t} className="tag">
+              {t}
             </span>
-            <span className="brand-rig-code tabular header-hide-mobile">// SPL-360</span>
-          </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-          <div className="header-actions">
-            <span className="count-pill" data-testid="catalog-count-badge">
-              <span className="tabular">{stats.totalVariants}</span>{' '}
-              <span className="header-hide-mobile">Playable </span>Variants
+// ─── Track card ───────────────────────────────────────────────────────────
+
+function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void }) {
+  return (
+    <article className="track-card" onClick={() => onPlay(track)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay(track); } }} role="button" aria-label={`Play ${track.title}`}>
+      <div className="card-thumb">
+        <img
+          src={`https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`}
+          alt={track.title}
+          loading="lazy"
+          decoding="async"
+        />
+        <div className="card-play-btn" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="5,3 19,12 5,21" />
+          </svg>
+        </div>
+      </div>
+      <div className="card-body">
+        <p className="card-title">{track.title}</p>
+        <p className="card-artist">{track.artist}</p>
+        <div className="card-tags">
+          {track.tags.slice(0, 2).map((t) => (
+            <span key={t} className="tag tag-sm">
+              {t}
             </span>
-            <a href="#vault-browser" className="nav-btn header-hide-mobile">
-              Browse Crate
-            </a>
-            <button
-              type="button"
-              className="nav-btn header-hide-mobile"
-              onClick={() => setIsFxOpen(true)}
-            >
-              <Upload size={15} strokeWidth={2} aria-hidden="true" />
-              Drop Audio
-            </button>
-            <button
-              type="button"
-              className={`nav-btn ${isFxOpen ? 'nav-btn-armed' : ''}`}
-              onClick={() => setIsFxOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={15} strokeWidth={2} aria-hidden="true" />
-              DJ FX Rack
-            </button>
-          </div>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+// ─── Main App ─────────────────────────────────────────────────────────────
+
+export default function App() {
+  const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
+  const [query, setQuery] = useState('');
+  const [activeTrack, setActiveTrack] = useState<Track | null>(null);
+
+  const filtered = useMemo(() => {
+    return TRACKS.filter((t) => {
+      const matchCat = activeCategory === 'all' || t.category === activeCategory;
+      const q = query.toLowerCase();
+      const matchQ =
+        !q ||
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.tags.some((tag) => tag.toLowerCase().includes(q));
+      return matchCat && matchQ;
+    });
+  }, [activeCategory, query]);
+
+  return (
+    <>
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <header className="site-header">
+        <div className="header-inner">
+          <a href="#top" className="brand" id="top">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="brand-icon">
+              <circle cx="12" cy="12" r="10" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>MIGUEL<strong>HUB</strong></span>
+          </a>
+          <span className="track-count">{TRACKS.length} tracks</span>
         </div>
       </header>
 
-      <main>
-        <ShowcaseStage
-          activeVariant={activeVariant}
-          activeCustomSlot={activeCustom?.slot ?? null}
-          isPlaying={isPlaying}
-          fxState={fxState}
-          featuredDrops={featuredDrops}
-          presets={presets}
-          transport={transport}
-          onTogglePlay={() => void handleTogglePlay()}
-          onSelectVariant={(v) => void playVariant(v)}
-          onSelectPresetForActiveFamily={handleSelectPresetForActiveFamily}
-          onRandomDrop={handleRandomDrop}
-          onOpenFxRack={() => setIsFxOpen(true)}
-        />
+      {/* ── Hero ───────────────────────────────────────────────────────── */}
+      <section className="hero">
+        <h1 className="hero-title">The Montagem &amp; Neck Hurt Vault</h1>
+        <p className="hero-sub">
+          Montagem · Mega Funk · Baile · Phonk · Neck Hurt — all in one place.
+        </p>
+        <div className="search-wrap">
+          <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            className="search-input"
+            type="search"
+            placeholder="Search tracks, artists, tags…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search tracks"
+          />
+        </div>
+      </section>
 
-        <VaultBrowser
-          viewMode={viewMode}
-          onChangeViewMode={setViewMode}
-          filter={filter}
-          onChangeFilter={setFilter}
-          groupedResults={groupedResults}
-          flatResults={flatResults}
-          presets={presets}
-          activeVariantId={activeVariant.id}
-          isPlaying={isPlaying}
-          hasCustomAudio={Boolean(activeCustom)}
-          favoriteIds={favoriteIds}
-          recentIds={recentList}
-          recentOnly={recentOnly}
-          onToggleRecentOnly={() => setRecentOnly((v) => !v)}
-          crates={crates}
-          activeCrateId={activeCrateId}
-          onSelectCrateFilter={setActiveCrateId}
-          onCreateCrate={handleCreateCrate}
-          onDeleteCrate={handleDeleteCrate}
-          onAddVariantToCrate={handleAddVariantToCrate}
-          onRemoveVariantFromCrate={handleRemoveVariantFromCrate}
-          onPlayVariant={(v) => void playVariant(v)}
-          onToggleFavorite={handleToggleFavorite}
-        />
+      {/* ── Category filter ────────────────────────────────────────────── */}
+      <nav className="cat-nav" aria-label="Filter by category">
+        <div className="cat-nav-inner">
+          <button
+            type="button"
+            className={`cat-btn ${activeCategory === 'all' ? 'cat-btn-active' : ''}`}
+            onClick={() => setActiveCategory('all')}
+            style={{ touchAction: 'manipulation' }}
+          >
+            All
+          </button>
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              className={`cat-btn ${activeCategory === cat.id ? 'cat-btn-active' : ''}`}
+              onClick={() => setActiveCategory(cat.id)}
+              style={{ touchAction: 'manipulation' }}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* ── Grid ───────────────────────────────────────────────────────── */}
+      <main className="grid-section" id="top">
+        {filtered.length === 0 ? (
+          <p className="empty-state">No tracks match — try a different filter.</p>
+        ) : (
+          <div className="track-grid">
+            {filtered.map((t) => (
+              <TrackCard key={t.id} track={t} onPlay={setActiveTrack} />
+            ))}
+          </div>
+        )}
       </main>
 
-      <footer className="rig-footer">
-        <span>
-          Miguelhub · {stats.familyCount} Montagem &amp; Phonk Families &times; {stats.presetCount}{' '}
-          DJ Edit Presets
-        </span>
-        <span className="tabular">
-          Keys: Space Play · N/P Step · R Random · 1-6 Edit Preset
-        </span>
+      {/* ── Footer ─────────────────────────────────────────────────────── */}
+      <footer className="site-footer">
+        <span>Miguelhub — Montagem &amp; Phonk vault · {TRACKS.length} tracks</span>
+        <span>Click any card to play</span>
       </footer>
 
-      <FxRackDrawer
-        open={isFxOpen}
-        fxState={fxState}
-        activeCustomSlot={activeCustom?.slot ?? null}
-        savedFxPresets={savedFxPresets}
-        errorMessage={errorMessage}
-        onChangeFx={handleChangeFx}
-        onResetFx={handleResetFx}
-        onSaveFxPreset={handleSaveFxPreset}
-        onDeleteFxPreset={handleDeleteFxPreset}
-        onLoadLocalFile={(file) => void handleLoadLocalFile(file)}
-        onClearCustomSlot={handleClearCustomSlot}
-        onClose={() => setIsFxOpen(false)}
-      />
-
-      <DeckPlayerBar
-        activeVariant={activeVariant}
-        activeCustomSlot={activeCustom?.slot ?? null}
-        isPlaying={isPlaying}
-        progressRatio={progressRatio}
-        currentSeconds={progress.currentSeconds}
-        loopDurationSeconds={progress.loopDurationSeconds}
-        fxState={fxState}
-        isFavorite={favoriteIds.has(activeVariant.id)}
-        isFxOpen={isFxOpen}
-        isExporting={isExporting}
-        transport={transport}
-        onTogglePlay={() => void handleTogglePlay()}
-        onPrevTrack={() => handleStepTrack(-1)}
-        onNextTrack={() => handleStepTrack(1)}
-        onRandomDrop={handleRandomDrop}
-        onToggleFavorite={() => handleToggleFavorite(activeVariant.id)}
-        onToggleFxDrawer={() => setIsFxOpen((open) => !open)}
-        onExportWav={() => void handleExportWav()}
-      />
-    </div>
+      {/* ── Modal ──────────────────────────────────────────────────────── */}
+      {activeTrack && (
+        <YTModal track={activeTrack} onClose={() => setActiveTrack(null)} />
+      )}
+    </>
   );
 }
