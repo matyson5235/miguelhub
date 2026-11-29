@@ -7,3 +7,6 @@ dist
 .impeccable/review
 .impeccable/config.local.json
 *.local
+
+.vercel
+.env*
