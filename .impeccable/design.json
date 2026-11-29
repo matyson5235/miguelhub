@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T18:39:00Z",
+  "title": "Design System: Miguelhub",
+  "extensions": {
+    "colorMeta": {
+      "signal-voltage": {
+        "role": "primary",
+        "displayName": "Signal Voltage Chartreuse",
+        "canonical": "oklch(94% 0.216 121)",
+        "tonalRamp": [
+          "oklch(15% 0.078 121)",
+          "oklch(26% 0.143 121)",
+          "oklch(38% 0.191 121)",
+          "oklch(50% 0.214 121)",
+          "oklch(62% 0.212 121)",
+          "oklch(74% 0.185 121)",
+          "oklch(85% 0.138 121)",
+          "oklch(95% 0.078 121)"
+        ]
+      },
+      "signal-voltage-press": {
+        "role": "primary",
+        "displayName": "Signal Voltage Pressed",
+        "canonical": "oklch(86.8% 0.201 121)",
+        "tonalRamp": [
+          "oklch(15% 0.072 121)",
+          "oklch(26% 0.133 121)",
+          "oklch(38% 0.178 121)",
+          "oklch(50% 0.199 121)",
+          "oklch(62% 0.197 121)",
+          "oklch(74% 0.172 121)",
+          "oklch(85% 0.129 121)",
+          "oklch(95% 0.072 121)"
+        ]
+      },
+      "signal-voltage-muted": {
+        "role": "primary",
+        "displayName": "Signal Voltage Muted",
+        "canonical": "oklch(94% 0.216 121 / 0.14)",
+        "tonalRamp": [
+          "oklch(15% 0.078 121)",
+          "oklch(26% 0.143 121)",
+          "oklch(38% 0.191 121)",
+          "oklch(50% 0.214 121)",
+          "oklch(62% 0.212 121)",
+          "oklch(74% 0.185 121)",
+          "oklch(85% 0.138 121)",
+          "oklch(95% 0.078 121)"
+        ]
+      },
+      "signal-clip": {
+        "role": "secondary",
+        "displayName": "Clipping Orange",
+        "canonical": "oklch(66% 0.228 33)",
+        "tonalRamp": [
+          "oklch(15% 0.082 33)",
+          "oklch(26% 0.152 33)",
+          "oklch(38% 0.202 33)",
+          "oklch(50% 0.226 33)",
+          "oklch(62% 0.224 33)",
+          "oklch(74% 0.195 33)",
+          "oklch(85% 0.146 33)",
+          "oklch(95% 0.082 33)"
+        ]
+      },
+      "signal-clip-muted": {
+        "role": "secondary",
+        "displayName": "Clipping Orange Muted",
+        "canonical": "oklch(66% 0.228 33 / 0.16)",
+        "tonalRamp": [
+          "oklch(15% 0.082 33)",
+          "oklch(26% 0.152 33)",
+          "oklch(38% 0.202 33)",
+          "oklch(50% 0.226 33)",
+          "oklch(62% 0.224 33)",
+          "oklch(74% 0.195 33)",
+          "oklch(85% 0.146 33)",
+          "oklch(95% 0.082 33)"
+        ]
+      },
+      "bg-asphalt": {
+        "role": "neutral",
+        "displayName": "Asphalt Black",
+        "canonical": "oklch(17.2% 0.007 258)",
+        "tonalRamp": [
+          "oklch(15% 0.003 258)",
+          "oklch(26% 0.005 258)",
+          "oklch(38% 0.006 258)",
+          "oklch(50% 0.007 258)",
+          "oklch(62% 0.007 258)",
+          "oklch(74% 0.006 258)",
+          "oklch(85% 0.005 258)",
+          "oklch(95% 0.003 258)"
+        ]
+      },
+      "bg-chassis": {
+        "role": "neutral",
+        "displayName": "Gunmetal Chassis",
+        "canonical": "oklch(20.9% 0.013 264)",
+        "tonalRamp": [
+          "oklch(15% 0.005 264)",
+          "oklch(26% 0.008 264)",
+          "oklch(38% 0.011 264)",
+          "oklch(50% 0.013 264)",
+          "oklch(62% 0.013 264)",
+          "oklch(74% 0.011 264)",
+          "oklch(85% 0.008 264)",
+          "oklch(95% 0.005 264)"
+        ]
+      },
+      "bg-plate": {
+        "role": "neutral",
+        "displayName": "Concrete Plate",
+        "canonical": "oklch(24.3% 0.016 264)",
+        "tonalRamp": [
+          "oklch(15% 0.006 264)",
+          "oklch(26% 0.011 264)",
+          "oklch(38% 0.015 264)",
+          "oklch(50% 0.016 264)",
+          "oklch(62% 0.016 264)",
+          "oklch(74% 0.014 264)",
+          "oklch(85% 0.011 264)",
+          "oklch(95% 0.006 264)"
+        ]
+      },
+      "bg-plate-elevated": {
+        "role": "neutral",
+        "displayName": "Elevated Concrete Plate",
+        "canonical": "oklch(27.7% 0.022 266)",
+        "tonalRamp": [
+          "oklch(15% 0.008 266)",
+          "oklch(26% 0.014 266)",
+          "oklch(38% 0.019 266)",
+          "oklch(50% 0.021 266)",
+          "oklch(62% 0.021 266)",
+          "oklch(74% 0.019 266)",
+          "oklch(85% 0.014 266)",
+          "oklch(95% 0.008 266)"
+        ]
+      },
+      "line-structural": {
+        "role": "neutral",
+        "displayName": "Structural Chassis Rule",
+        "canonical": "oklch(32.4% 0.027 264)",
+        "tonalRamp": [
+          "oklch(15% 0.01 264)",
+          "oklch(26% 0.018 264)",
+          "oklch(38% 0.024 264)",
+          "oklch(50% 0.027 264)",
+          "oklch(62% 0.026 264)",
+          "oklch(74% 0.023 264)",
+          "oklch(85% 0.017 264)",
+          "oklch(95% 0.01 264)"
+        ]
+      },
+      "line-subtle": {
+        "role": "neutral",
+        "displayName": "Hairline Divider",
+        "canonical": "oklch(26.4% 0.022 266)",
+        "tonalRamp": [
+          "oklch(15% 0.008 266)",
+          "oklch(26% 0.015 266)",
+          "oklch(38% 0.019 266)",
+          "oklch(50% 0.022 266)",
+          "oklch(62% 0.021 266)",
+          "oklch(74% 0.019 266)",
+          "oklch(85% 0.014 266)",
+          "oklch(95% 0.008 266)"
+        ]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Bone-White Ink",
+        "canonical": "oklch(95.5% 0.01 94)",
+        "tonalRamp": [
+          "oklch(15% 0.003 94)",
+          "oklch(26% 0.006 94)",
+          "oklch(38% 0.008 94)",
+          "oklch(50% 0.009 94)",
+          "oklch(62% 0.009 94)",
+          "oklch(74% 0.008 94)",
+          "oklch(85% 0.006 94)",
+          "oklch(95% 0.003 94)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Steel-Ash Ink",
+        "canonical": "oklch(79.4% 0.015 264)",
+        "tonalRamp": [
+          "oklch(15% 0.005 264)",
+          "oklch(26% 0.01 264)",
+          "oklch(38% 0.013 264)",
+          "oklch(50% 0.015 264)",
+          "oklch(62% 0.015 264)",
+          "oklch(74% 0.013 264)",
+          "oklch(85% 0.01 264)",
+          "oklch(95% 0.005 264)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Telemetry Slate",
+        "canonical": "oklch(66.2% 0.025 264)",
+        "tonalRamp": [
+          "oklch(15% 0.009 264)",
+          "oklch(26% 0.017 264)",
+          "oklch(38% 0.023 264)",
+          "oklch(50% 0.025 264)",
+          "oklch(62% 0.025 264)",
+          "oklch(74% 0.022 264)",
+          "oklch(85% 0.016 264)",
+          "oklch(95% 0.009 264)"
+        ]
+      },
+      "ink-on-signal": {
+        "role": "neutral",
+        "displayName": "Signal Contrast Ink",
+        "canonical": "oklch(17.2% 0.007 258)",
+        "tonalRamp": [
+          "oklch(15% 0.003 258)",
+          "oklch(26% 0.005 258)",
+          "oklch(38% 0.006 258)",
+          "oklch(50% 0.007 258)",
+          "oklch(62% 0.007 258)",
+          "oklch(74% 0.006 258)",
+          "oklch(85% 0.005 258)",
+          "oklch(95% 0.003 258)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (Stage Hero)",
+        "purpose": "Monumental uppercase track titles in the opening showcase bay."
+      },
+      "headline": {
+        "displayName": "Headline (Vault Section)",
+        "purpose": "Major vault section headings anchored above filter and catalog matrices."
+      },
+      "title": {
+        "displayName": "Title (Chassis Headings)",
+        "purpose": "TrackFamily card names, rig wordmark, FX drawer heading, and deck now-playing titles."
+      },
+      "body": {
+        "displayName": "Body (Copy & Inputs)",
+        "purpose": "Stage subtitles, family taglines, drawer guidance, and iOS-safe 16px input controls."
+      },
+      "label": {
+        "displayName": "Label (Controls & Chips)",
+        "purpose": "Navigation triggers, edit preset pads, filter chips, and matrix cell labels."
+      },
+      "mono": {
+        "displayName": "Mono (Tabular Telemetry)",
+        "purpose": "Fixed-width BPM, speed multiplier, dBFS meter, elapsed clock, and catalog index readouts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "elevated",
+        "value": "0 16px 36px rgba(0, 0, 0, 0.52)",
+        "purpose": "Floating Live DJ FX Rack drawer elevation above the scrollable sound vault."
+      },
+      {
+        "name": "dock-upward",
+        "value": "0 -10px 28px rgba(0, 0, 0, 0.48)",
+        "purpose": "Upward shadow on the fixed bottom Master Deck transport dock."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-snappy",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Fast-out mechanical easing for 120ms-140ms surface and border state transitions."
+      },
+      {
+        "name": "press-snap",
+        "value": "90ms ease",
+        "purpose": "Immediate 1px downward tactile detent on :active across interactive buttons, pads, and chips."
+      },
+      {
+        "name": "progress-linear",
+        "value": "120ms linear",
+        "purpose": "Linear interpolation for the 3px Master Deck loop progress fill."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms !important",
+        "purpose": "Global reduced-motion override halting smooth scroll, CSS transitions, and rAF spectrum loops."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "container-max",
+        "value": "1440px"
+      },
+      {
+        "name": "tablet",
+        "value": "1120px"
+      },
+      {
+        "name": "mobile",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Drop Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Hero signal trigger in Barlow Condensed uppercase over high-voltage chartreuse fill.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/></svg><span>Trigger Live Drop</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 9px; padding: 13px 22px; background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); border: 2px solid var(--signal-voltage, #d8ff2a); border-radius: var(--radius-inner, 2px); font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; transition: transform 90ms ease, background-color 140ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)); } .ds-btn-primary:active { transform: translateY(1px); background: var(--signal-voltage-press, #c1e622); } .ds-btn-primary:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } @media (hover: hover) { .ds-btn-primary:hover { background: var(--signal-voltage-press, #c1e622); border-color: var(--signal-voltage-press, #c1e622); } }"
+    },
+    {
+      "name": "Secondary Chassis Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Utility rig action shown in resting concrete plate and voltage-armed drawer state.",
+      "html": "<div class=\"ds-btn-row\"><button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m18 14 4 4-4 4\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/><path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/><path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/></svg><span>Random Drop</span></button><button type=\"button\" class=\"ds-btn-secondary ds-btn-secondary-armed\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/></svg><span>DJ FX Rack</span></button></div>",
+      "css": ".ds-btn-row { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-btn-secondary { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color 140ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), border-color 140ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-btn-secondary:active { transform: translateY(1px); background: var(--bg-plate-elevated, #232833); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } .ds-btn-secondary-armed { background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); border-color: var(--signal-voltage, #d8ff2a); } .ds-btn-secondary-armed:active { background: var(--signal-voltage-press, #c1e622); } @media (hover: hover) { .ds-btn-secondary:hover { border-color: var(--ink-secondary, #b7bcc6); background: var(--bg-plate-elevated, #232833); } .ds-btn-secondary-armed:hover { background: var(--signal-voltage-press, #c1e622); border-color: var(--signal-voltage-press, #c1e622); } }"
+    },
+    {
+      "name": "Filter Toggle & Subgenre Chips",
+      "kind": "chip",
+      "refersTo": "chip-toggle",
+      "description": "Inverted bone-white subgenre pill and chartreuse-muted active vault filter toggles.",
+      "html": "<div class=\"ds-chip-strip\"><button type=\"button\" class=\"ds-subgenre-pill ds-subgenre-pill-active\">All Waves (360)</button><button type=\"button\" class=\"ds-subgenre-pill\">NECK HURT</button><button type=\"button\" class=\"ds-chip-toggle ds-chip-toggle-active\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/></svg><span>Favorites Only (4)</span></button><button type=\"button\" class=\"ds-chip-toggle\">Recent (2)</button></div>",
+      "css": ".ds-chip-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ds-subgenre-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; background: var(--bg-plate, #1c2028); color: var(--ink-secondary, #b7bcc6); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-subgenre-pill-active { background: var(--ink-primary, #f2f0e9); color: var(--ink-on-signal, #0e1013); border-color: var(--ink-primary, #f2f0e9); } .ds-chip-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; background: var(--bg-asphalt, #0e1013); color: var(--ink-secondary, #b7bcc6); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-chip-toggle-active { border-color: var(--signal-voltage, #d8ff2a); color: var(--signal-voltage, #d8ff2a); background: var(--signal-voltage-muted, rgba(216, 255, 42, 0.14)); } .ds-subgenre-pill:active, .ds-chip-toggle:active { transform: translateY(1px); } .ds-subgenre-pill:focus-visible, .ds-chip-toggle:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } @media (hover: hover) { .ds-subgenre-pill:hover, .ds-chip-toggle:hover { border-color: var(--ink-secondary, #b7bcc6); background: var(--bg-plate-elevated, #232833); } .ds-subgenre-pill-active:hover { background: var(--ink-primary, #f2f0e9); color: var(--ink-on-signal, #0e1013); } }"
+    },
+    {
+      "name": "Quick Edit Preset Pad Grid",
+      "kind": "button",
+      "refersTo": "preset-pad",
+      "description": "4-column tactile preset switcher with tabular speed multipliers and active polarity flip.",
+      "html": "<div class=\"ds-preset-grid\"><button type=\"button\" class=\"ds-preset-pad\"><span>ORIG</span><span class=\"ds-preset-sub\">1.00x</span></button><button type=\"button\" class=\"ds-preset-pad\"><span>SLOW</span><span class=\"ds-preset-sub\">0.84x</span></button><button type=\"button\" class=\"ds-preset-pad ds-preset-pad-active\"><span>S.SLOW</span><span class=\"ds-preset-sub\">0.72x</span></button><button type=\"button\" class=\"ds-preset-pad\"><span>CLIP</span><span class=\"ds-preset-sub\">1.03x</span></button></div>",
+      "css": ".ds-preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ds-preset-pad { padding: 8px 9px; background: var(--bg-plate, #1c2028); color: var(--ink-secondary, #b7bcc6); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 12px; font-weight: 700; text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; touch-action: manipulation; transition: background-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), border-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-preset-pad:active { transform: translateY(1px); background: var(--bg-plate-elevated, #232833); } .ds-preset-pad:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } .ds-preset-pad-active { background: var(--signal-voltage, #d8ff2a); border-color: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); } .ds-preset-sub { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 11px; opacity: 0.8; } @media (hover: hover) { .ds-preset-pad:hover { border-color: var(--signal-voltage, #d8ff2a); } .ds-preset-pad-active:hover { background: var(--signal-voltage-press, #c1e622); } }"
+    },
+    {
+      "name": "Search, Numeric BPM & Select Inputs",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Sharp 0px asphalt input wells enforcing 16px mobile-safe font size and numeric keypads.",
+      "html": "<div class=\"ds-filter-inputs\"><div class=\"ds-field-wrap\"><svg class=\"ds-field-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg><input type=\"search\" class=\"ds-rig-input ds-rig-input-icon\" placeholder=\"Search 360 variants, Miguel, Neck Hurt...\" aria-label=\"Search 360 variants\" /></div><input type=\"text\" inputmode=\"numeric\" pattern=\"[0-9]*\" class=\"ds-rig-input ds-rig-bpm\" placeholder=\"Min BPM\" aria-label=\"Minimum BPM\" /><select class=\"ds-rig-select\" aria-label=\"Filter by edit preset\"><option>All 12 Edit Presets</option><option>Super Slowed (0.72x)</option><option>Bass Boosted</option></select></div>",
+      "css": ".ds-filter-inputs { display: grid; grid-template-columns: minmax(180px, 1.4fr) 110px 180px; gap: 8px; align-items: center; } .ds-field-wrap { position: relative; display: flex; align-items: center; } .ds-field-icon { position: absolute; left: 12px; color: var(--ink-muted, #8b93a3); pointer-events: none; } .ds-rig-input, .ds-rig-select { width: 100%; min-height: 42px; padding: 8px 12px; background: var(--bg-asphalt, #0e1013); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 16px; color: var(--ink-primary, #f2f0e9); caret-color: var(--signal-voltage, #d8ff2a); } .ds-rig-input-icon { padding-left: 38px; } .ds-rig-bpm { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; } .ds-rig-input::placeholder { color: var(--ink-muted, #8b93a3); opacity: 1; } .ds-rig-select { appearance: none; padding-right: 34px; background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b7bcc6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\"); background-repeat: no-repeat; background-position: right 10px center; background-size: 15px 15px; } .ds-rig-input:focus-visible, .ds-rig-select:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Top Rig Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-header",
+      "description": "Sticky gunmetal top bar anchoring the MIGUELHUB // SPL-360 mark and rack triggers.",
+      "html": "<header class=\"ds-rig-header\"><a href=\"#top\" class=\"ds-brand-mark\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#d8ff2a\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M6 12c0-1.7.7-3.2 1.8-4.2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M18 12c0 1.7-.7 3.2-1.8 4.2\"/></svg><span class=\"ds-brand-word\">MIGUEL<span class=\"ds-brand-accent\">HUB</span></span><span class=\"ds-brand-code\">// SPL-360</span></a><div class=\"ds-header-actions\"><span class=\"ds-count-pill\">360 Playable Variants</span><button type=\"button\" class=\"ds-nav-btn\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/></svg><span>Drop Audio</span></button><button type=\"button\" class=\"ds-nav-btn ds-nav-btn-armed\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/></svg><span>DJ FX Rack</span></button></div></header>",
+      "css": ".ds-rig-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 20px; background: var(--bg-chassis, #15181e); border-bottom: 2px solid var(--line-structural, #2d3442); color: var(--ink-primary, #f2f0e9); } .ds-brand-mark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; transition: transform 90ms ease, opacity 120ms ease; } .ds-brand-mark:active { transform: translateY(1px); opacity: 0.85; } .ds-brand-mark:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } .ds-brand-word { font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 27px; letter-spacing: 0.03em; line-height: 1; text-transform: uppercase; } .ds-brand-accent { color: var(--signal-voltage, #d8ff2a); } .ds-brand-code { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: var(--ink-muted, #8b93a3); letter-spacing: 0.04em; } .ds-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ds-count-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; background: var(--bg-asphalt, #0e1013); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 13px; font-weight: 600; color: var(--ink-secondary, #b7bcc6); } .ds-nav-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color 140ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), border-color 140ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-nav-btn:active { transform: translateY(1px); } .ds-nav-btn:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } .ds-nav-btn-armed { background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); border-color: var(--signal-voltage, #d8ff2a); } @media (hover: hover) { .ds-nav-btn:hover { border-color: var(--ink-secondary, #b7bcc6); background: var(--bg-plate-elevated, #232833); } .ds-nav-btn-armed:hover { background: var(--signal-voltage-press, #c1e622); border-color: var(--signal-voltage-press, #c1e622); } }"
+    },
+    {
+      "name": "TrackFamily Matrix Card",
+      "kind": "card",
+      "refersTo": "card-family",
+      "description": "Flat gunmetal family bay with 2px chartreuse active outline and embedded edit-variant matrix cells.",
+      "html": "<article class=\"ds-family-card ds-family-card-active\"><div class=\"ds-family-top\"><div><div class=\"ds-family-heading\"><span class=\"ds-family-index\">#01</span><h3 class=\"ds-family-name\">Montagem Neck Hurt</h3><span class=\"ds-family-subgenre\">NECK HURT</span></div><p class=\"ds-family-tagline\">Signature viral neck-snap cowbell bounce over saturated F# 808 drops.</p></div><div class=\"ds-family-stats\"><span class=\"ds-bpm-pill\">142 BPM · F# Phrygian</span><button type=\"button\" class=\"ds-icon-btn ds-icon-btn-active\" aria-label=\"Play Montagem Neck Hurt\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/></svg><span>ORIG</span></button></div></div><div class=\"ds-variant-grid\"><button type=\"button\" class=\"ds-variant-cell\"><span>ORIG</span><span class=\"ds-variant-bpm\">142</span></button><button type=\"button\" class=\"ds-variant-cell ds-variant-cell-active\"><span>S.SLOW</span><span class=\"ds-variant-bpm\">102</span></button><button type=\"button\" class=\"ds-variant-cell\"><span>BASS+</span><span class=\"ds-variant-bpm\">142</span></button><button type=\"button\" class=\"ds-variant-cell\"><span>CLIP</span><span class=\"ds-variant-bpm\">146</span></button></div></article>",
+      "css": ".ds-family-card { background: var(--bg-chassis, #15181e); border: 2px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); padding: 14px; display: grid; gap: 12px; color: var(--ink-primary, #f2f0e9); } .ds-family-card-active { border-color: var(--signal-voltage, #d8ff2a); } .ds-family-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; } .ds-family-heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .ds-family-index { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-muted, #8b93a3); } .ds-family-name { margin: 0; font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 26px; letter-spacing: 0.01em; text-transform: uppercase; line-height: 1; } .ds-family-subgenre { font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 12px; font-weight: 700; color: var(--signal-voltage, #d8ff2a); } .ds-family-tagline { margin: 5px 0 0; font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 14px; color: var(--ink-secondary, #b7bcc6); max-width: 72ch; } .ds-family-stats { display: flex; align-items: center; gap: 8px; } .ds-bpm-pill { padding: 7px 11px; background: var(--bg-asphalt, #0e1013); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink-secondary, #b7bcc6); } .ds-icon-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; } .ds-icon-btn-active { background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); border-color: var(--signal-voltage, #d8ff2a); } .ds-variant-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .ds-variant-cell { padding: 8px 10px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); display: flex; align-items: center; justify-content: space-between; gap: 6px; font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; transition: background-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), border-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-variant-cell:active { transform: translateY(1px); } .ds-variant-cell:focus-visible, .ds-icon-btn:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } .ds-variant-cell-active { background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); border-color: var(--signal-voltage, #d8ff2a); } .ds-variant-bpm { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 11px; opacity: 0.82; } @media (hover: hover) { .ds-variant-cell:hover { border-color: var(--signal-voltage, #d8ff2a); } .ds-variant-cell-active:hover { background: var(--signal-voltage-press, #c1e622); } }"
+    },
+    {
+      "name": "SPL Spectrum Monitor",
+      "kind": "custom",
+      "refersTo": "spectrum-monitor",
+      "description": "Recessed 4px outer / 0px inner oscilloscope and FFT bar meter with clipping redline thresholds.",
+      "html": "<div class=\"ds-monitor-bay\"><div class=\"ds-monitor-head\"><span class=\"ds-monitor-title\">SPL Spectrum Monitor</span><span class=\"ds-monitor-db\">-1.8 dBFS</span></div><div class=\"ds-spectrum-frame\"><svg class=\"ds-spectrum-svg\" viewBox=\"0 0 360 150\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"SPL frequency spectrum and oscilloscope trace\"><rect width=\"360\" height=\"150\" fill=\"#0e1013\"/><line x1=\"0\" y1=\"37.5\" x2=\"360\" y2=\"37.5\" stroke=\"#1d222b\" stroke-width=\"1\"/><line x1=\"0\" y1=\"75\" x2=\"360\" y2=\"75\" stroke=\"#1d222b\" stroke-width=\"1\"/><line x1=\"0\" y1=\"112.5\" x2=\"360\" y2=\"112.5\" stroke=\"#1d222b\" stroke-width=\"1\"/><text x=\"6\" y=\"34\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">0dB</text><text x=\"6\" y=\"71\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">-12</text><text x=\"6\" y=\"109\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">-24</text><rect x=\"18\" y=\"32\" width=\"14\" height=\"100\" fill=\"#ff441a\"/><rect x=\"18\" y=\"25\" width=\"14\" height=\"2\" fill=\"#ff441a\"/><rect x=\"38\" y=\"46\" width=\"14\" height=\"86\" fill=\"#d8ff2a\"/><rect x=\"38\" y=\"38\" width=\"14\" height=\"2\" fill=\"#f2f0e9\"/><rect x=\"58\" y=\"60\" width=\"14\" height=\"72\" fill=\"#d8ff2a\"/><rect x=\"58\" y=\"52\" width=\"14\" height=\"2\" fill=\"#f2f0e9\"/><rect x=\"78\" y=\"84\" width=\"14\" height=\"48\" fill=\"#d8ff2a\"/><rect x=\"98\" y=\"96\" width=\"14\" height=\"36\" fill=\"#d8ff2a\"/><rect x=\"118\" y=\"78\" width=\"14\" height=\"54\" fill=\"#d8ff2a\"/><rect x=\"138\" y=\"92\" width=\"14\" height=\"40\" fill=\"#d8ff2a\"/><rect x=\"158\" y=\"106\" width=\"14\" height=\"26\" fill=\"#d8ff2a\"/><rect x=\"178\" y=\"114\" width=\"14\" height=\"18\" fill=\"#d8ff2a\"/><rect x=\"198\" y=\"102\" width=\"14\" height=\"30\" fill=\"#d8ff2a\"/><rect x=\"218\" y=\"118\" width=\"14\" height=\"14\" fill=\"#252b36\"/><rect x=\"238\" y=\"122\" width=\"14\" height=\"10\" fill=\"#252b36\"/><rect x=\"258\" y=\"124\" width=\"14\" height=\"8\" fill=\"#252b36\"/><rect x=\"278\" y=\"124\" width=\"14\" height=\"8\" fill=\"#252b36\"/><rect x=\"298\" y=\"126\" width=\"14\" height=\"6\" fill=\"#252b36\"/><rect x=\"318\" y=\"126\" width=\"14\" height=\"6\" fill=\"#252b36\"/><polyline points=\"0,76 28,58 56,92 84,64 112,88 140,70 168,82 196,72 224,78 252,74 280,77 310,75 360,75\" fill=\"none\" stroke=\"#f2f0e9\" stroke-width=\"1.75\"/><text x=\"24\" y=\"146\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">60Hz</text><text x=\"96\" y=\"146\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">250Hz</text><text x=\"168\" y=\"146\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">1kHz</text><text x=\"240\" y=\"146\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">4kHz</text><text x=\"312\" y=\"146\" fill=\"#6a7282\" font-family=\"JetBrains Mono, monospace\" font-size=\"10\">12kHz</text></svg></div></div>",
+      "css": ".ds-monitor-bay { padding: 16px; background: var(--bg-chassis, #15181e); border: 2px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); display: grid; gap: 10px; } .ds-monitor-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ds-monitor-title { font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 14px; font-weight: 700; color: var(--ink-primary, #f2f0e9); } .ds-monitor-db { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; color: var(--signal-voltage, #d8ff2a); } .ds-spectrum-frame { height: 158px; padding: 4px; background: var(--bg-asphalt, #0e1013); border: 2px solid var(--line-structural, #2d3442); border-radius: var(--radius-outer, 4px); } .ds-spectrum-svg { display: block; width: 100%; height: 100%; border-radius: var(--radius-tight, 0px); }"
+    },
+    {
+      "name": "Master Deck Transport Dock",
+      "kind": "nav",
+      "refersTo": "deck-dock",
+      "description": "Persistent bottom hardware dock with 3px voltage progress rail, playback transport, and WAV export.",
+      "html": "<aside class=\"ds-deck-dock\"><div class=\"ds-deck-progress-track\"><div class=\"ds-deck-progress-fill\" style=\"width: 42%\"></div></div><div class=\"ds-deck-inner\"><div class=\"ds-deck-now\"><div class=\"ds-deck-title\">Montagem Neck Hurt — Super Slowed</div><div class=\"ds-deck-meta\">102 BPM · 0.72x · SUB +8.5dB · 00:07 / 00:16</div></div><div class=\"ds-deck-transport\"><button type=\"button\" class=\"ds-deck-icon\" aria-label=\"Previous variant\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\"/><path d=\"M3 20V4\"/></svg></button><button type=\"button\" class=\"ds-deck-play ds-deck-play-live\" aria-label=\"Pause active variant\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/></svg></button><button type=\"button\" class=\"ds-deck-icon\" aria-label=\"Next variant\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 4v16\"/><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/></svg></button><button type=\"button\" class=\"ds-deck-icon ds-deck-icon-fav\" aria-label=\"Save favorite\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/></svg></button></div><div class=\"ds-deck-actions\"><button type=\"button\" class=\"ds-deck-export\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg><span>Export .WAV</span></button></div></div></aside>",
+      "css": ".ds-deck-dock { background: var(--bg-chassis, #15181e); border-top: 2px solid var(--line-structural, #2d3442); box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.48); color: var(--ink-primary, #f2f0e9); } .ds-deck-progress-track { height: 3px; width: 100%; background: var(--bg-asphalt, #0e1013); } .ds-deck-progress-fill { height: 100%; background: var(--signal-voltage, #d8ff2a); transition: width 120ms linear; } .ds-deck-inner { padding: 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; } .ds-deck-now { min-width: 0; } .ds-deck-title { font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-weight: 800; font-size: 21px; line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ds-deck-meta { margin-top: 2px; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-secondary, #b7bcc6); } .ds-deck-transport { display: flex; align-items: center; gap: 6px; } .ds-deck-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-tight, 0px); cursor: pointer; touch-action: manipulation; } .ds-deck-icon-fav { color: var(--signal-clip, #ff441a); border-color: var(--signal-clip, #ff441a); background: var(--signal-clip-muted, rgba(255, 68, 26, 0.16)); } .ds-deck-play { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-inner, 2px); background: var(--bg-plate-elevated, #232833); color: var(--ink-primary, #f2f0e9); cursor: pointer; touch-action: manipulation; transition: background-color 120ms var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1)), transform 90ms ease; } .ds-deck-play-live { background: var(--signal-voltage, #d8ff2a); color: var(--ink-on-signal, #0e1013); } .ds-deck-export { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; background: var(--bg-plate, #1c2028); color: var(--ink-primary, #f2f0e9); border: 1px solid var(--line-structural, #2d3442); border-radius: var(--radius-inner, 2px); font-family: var(--font-sans, 'Archivo', sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; touch-action: manipulation; } .ds-deck-icon:active, .ds-deck-play:active, .ds-deck-export:active { transform: translateY(1px); } .ds-deck-icon:focus-visible, .ds-deck-play:focus-visible, .ds-deck-export:focus-visible { outline: 2px solid var(--signal-voltage, #d8ff2a); outline-offset: 2px; } @media (hover: hover) { .ds-deck-icon:hover, .ds-deck-export:hover { border-color: var(--ink-secondary, #b7bcc6); background: var(--bg-plate-elevated, #232833); } .ds-deck-play-live:hover { background: var(--signal-voltage-press, #c1e622); } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Concrete Garage SPL Rig",
+    "overview": "Miguelhub treats the browser like an outdoor concrete sound-pressure competition meet and brushed-chassis car-audio test bench. Instead of mimicking streaming-app card galleries or glossy SaaS audio dashboards, the interface strips every surface down to dark asphalt concrete, gunmetal hardware bays, crisp 2px structural dividers, and high-voltage chartreuse indicators that light up strictly when signal is armed or running.\n\nDensity stays purposeful and unhurried across two connected modes: a kinetic flat-field opening showcase stage paired with an immediate live FFT spectrum monitor, flowing directly into a 360-variant catalog rack and persistent transport dock. Every control behaves like a mechanical detent switch—short 90ms press travel, instant visual polarity flips on armed presets, and calibrated tabular readouts that never drift horizontally while scrubbing tempo or sub-bass drive.\n\nWe reject generic dark-purple/cyan gradients, soft frosted-glass cards (`backdrop-blur`), neon glow shadows, emoji stand-ins for hardware icons, and marketing stat banners. All depth and hierarchy come from stepped matte slate surfaces, hairline vs. structural rule weight, compressed heavy-gauge typography, and disciplined CRT signal contrast.",
+    "keyCharacteristics": [
+      "Matte asphalt concrete canvas (`#0e1013`) stepped upward through gunmetal chassis (`#15181e`) and machined plate (`#1c2028` / `#232833`) layers without translucent blur.",
+      "Voltage chartreuse (`#d8ff2a`) reserved strictly for armed transport, active edit pads, focus rings, and live FFT spectrum bars; clipping orange (`#ff441a`) reserved for redline peaks, hot live BPM state, favorites, and error banners.",
+      "Tight machined corner triad (`0px` tight, `2px` inner, `4px` outer) enforced by concentric outer-minus-padding geometry.",
+      "Three-voice industrial typography pairing condensed uppercase display titles (`Barlow Condensed`), utilitarian control copy (`Archivo`), and tabular numeric telemetry (`JetBrains Mono`).",
+      "Calibrated canvas oscilloscope and 32-band FFT monitor with peak-hold memory trails and reduced-motion static fallback."
+    ],
+    "rules": [
+      {
+        "name": "The Signal-Only Accent Rule",
+        "body": "Voltage chartreuse (`#d8ff2a`) is reserved exclusively for active drops, armed drawers, live spectrum bars, focus rings, and selected edit states—never decorative section fills or static eyebrows. Its scarcity ensures any active playback or armed control reads instantaneously across the rig.",
+        "section": "colors"
+      },
+      {
+        "name": "The Clipping Threshold Rule",
+        "body": "Clipping orange (`#ff441a`) enters only at redline thresholds—FFT peaks above 82% amplitude, active BPM hot state, favorite hearts, and audio decode errors—preserving hardware VU meter discipline.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every numeric readout—BPM, speed multiplier, dB boost, dBFS peak, elapsed clock, and variant index—must render in `JetBrains Mono` with tabular numerals enabled so live slider scrubs and playback timers never cause horizontal layout jitter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Compressed Chassis Voice Rule",
+        "body": "Uppercase `Barlow Condensed` weight `800` is reserved for structural titles, track headings, wordmarks, and the primary drop CTA; dense filter controls, search bars, and descriptive subtitles remain in natural-case `Archivo` for rapid scanning.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Bleed Grid Rule",
+        "body": "Grid tracks across split stages and card matrices must pair zero-minimum flexible tracks with zero minimum item width so long track names and horizontal snap strips scroll cleanly inside their bay without causing viewport-level horizontal overflow.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-Chassis, Floating-Console Rule",
+        "body": "In-flow cards, filter panels, and stage bays carry zero box-shadows and zero `backdrop-filter` glassmorphism; directional neutral shadows exist exclusively on the floating FX Rack drawer and fixed bottom Master Deck dock.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Machined Corner Math Rule",
+        "body": "Nested containers obey `r_inner = max(0, r_outer - padding)` within the `4px / 2px / 0px` triad—`4px` spectrum monitor frames and view-switcher shells with `4px` padding enclose `0px` canvas and tab buttons inside, while `2px` mini dock meters with `2px` padding also resolve to `0px` inside.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do reserve `#d8ff2a` Signal Voltage Chartreuse exclusively for active drops, armed drawers/buttons, selected edit cells, focus outlines, and live FFT energy so active audio states pop immediately against `#0e1013` asphalt and `#15181e` chassis bays.",
+      "Do enforce `font-size: 16px` (or larger), `touch-action: manipulation`, and `@media (hover: hover)` gating on all inputs, sliders, and interactive buttons so mobile users never suffer sticky hover states or iOS tap zoom.",
+      "Do pair `JetBrains Mono` with tabular numerals on every BPM readout, speed multiplier, dBFS counter, elapsed clock, and catalog index.",
+      "Do preserve the concentric `4px` / `2px` / `0px` corner math (`r_inner = max(0, r_outer - padding)`) and step container borders from `2px` (major chassis bays/cards) down to `1px` (nested buttons/inputs/row dividers).",
+      "Do keep `overscroll-behavior: contain` on the floating FX Rack drawer and `scroll-snap-type: x mandatory` (`scroll-snap-align: start`) on horizontal chip/pill tracks.",
+      "Do honor `prefers-reduced-motion: reduce` by disabling smooth scrolling, clamping transition durations to `0.01ms`, and halting the continuous `requestAnimationFrame` canvas loop."
+    ],
+    "donts": [
+      "Don't introduce multi-stop purple/blue/orange gradients, gradient headline text (`background-clip: text`), or `backdrop-filter` frosted glassmorphism anywhere in the rig.",
+      "Don't add zero-offset neon glow halos (`box-shadow: 0 0 ...`) around active chartreuse or clipping-orange controls—use flat fill inversion or `1px`–`2px` solid border flips instead.",
+      "Don't use emojis as UI icons; use `lucide-react` strokes at consistent `2px` stroke width or inline SVG matching the hardware icon set.",
+      "Don't replace condensed `Barlow Condensed` uppercase display titles with generic system sans or centered marketing stat banners (`360 Tracks | 12 Edits | 0ms Latency`).",
+      "Don't give in-flow cards or filter panels box-shadows—keep all non-fixed bays flat and separated strictly by tonal contrast and `#2d3442` structural rules.",
+      "Don't allow nested grids or horizontal snap strips to widen the viewport; always pair zero-minimum grid tracks with zero minimum child width."
+    ]
+  }
+}
