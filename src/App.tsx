@@ -207,7 +207,7 @@ export default function App() {
               <circle cx="12" cy="12" r="10" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            <span><strong>MIGUEL</strong></span>
+            <span>Miguel <strong>Hub</strong></span>
           </a>
           <span className="track-count">{TRACKS.length} tracks</span>
         </div>
@@ -219,7 +219,7 @@ export default function App() {
         <>
           {/* ── Hero ───────────────────────────────────────────────────────── */}
           <section className="hero">
-            <h1 className="hero-title">Miguel</h1>
+            <h1 className="hero-title">The Montagem &amp; Brainrot Vault</h1>
             <p className="hero-sub">
               Miguel Funk · Neck Hurt · Diddy&apos;s Car · Misery · Hava Nagila · Brainrot — {TRACKS.length} playable embeds.
             </p>
@@ -302,7 +302,7 @@ export default function App() {
       {/* ── Footer ─────────────────────────────────────────────────────── */}
       <footer className="site-footer">
         <div className="footer-row">
-          <span>Miguel · {TRACKS.length} tracks</span>
+          <span>Miguel Hub · {TRACKS.length} tracks</span>
           {!legal && <span>Click any card to play</span>}
         </div>
         <nav className="footer-legal" aria-label="Legal">
