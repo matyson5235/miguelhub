@@ -15,6 +15,7 @@ export type Category =
   | 'italian-brainrot'
   | 'brainrot'
   | 'hava-netanyahu'
+  | 'patriot-warriors'
   | 'slowed';
 
 export const CATEGORIES: { id: Category; label: string }[] = [
@@ -25,6 +26,7 @@ export const CATEGORIES: { id: Category; label: string }[] = [
   { id: 'italian-brainrot', label: 'Italian Brainrot' },
   { id: 'brainrot', label: 'Brainrot & Trollge' },
   { id: 'hava-netanyahu', label: 'Hava Nagila & Netanyahu' },
+  { id: 'patriot-warriors', label: 'The Patriot Warriors' },
   { id: 'slowed', label: 'Slowed / Reverb' },
 ];
 
@@ -2820,5 +2822,101 @@ export const TRACKS: Track[] = [
     youtubeId: 'cGBufCGdZoA',
     tags: ['netanyahu', 'trap'],
     category: 'hava-netanyahu',
+  },
+  {
+    id: 'the-patriot-warriors-charlie-kirk-died-for',
+    title: 'The Patriot Warriors - Charlie Kirk Died For Israel (Lyric Video)',
+    artist: 'The Patriot Warriors',
+    youtubeId: '4vF7FEqx3kM',
+    tags: ['patriot warriors', 'charlie kirk'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-official-music',
+    title: '"I Love Israel and Netanyahu" - Official Music Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'kj0te8jhcVM',
+    tags: ['patriot warriors', 'netanyahu'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'the-patriot-warriors-i-love-israel-and-net',
+    title: 'The Patriot Warriors - I Love Israel and Netanyahu (Acoustic Version)',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'zHmTpk-dJXw',
+    tags: ['patriot warriors', 'netanyahu', 'acoustic'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-acoustic-versi',
+    title: '"I Love Israel and Netanyahu (Acoustic Version)" - Lyric Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'rOzGVoMgWuM',
+    tags: ['patriot warriors', 'netanyahu', 'acoustic'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'the-patriot-warriors-i-love-israel-and-net-gmj8',
+    title: 'The Patriot Warriors - I Love Israel and Netanyahu (Japanese Version) (Official Music Video)',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'Gmj83wduvY4',
+    tags: ['patriot warriors', 'netanyahu', 'japanese'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'the-patriot-warriors-i-love-israel-and-net-zdbc',
+    title: 'The Patriot Warriors - I Love Israel and Netanyahu (Salsa Version) (Official Music Video)',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'ZDbct9iiq30',
+    tags: ['patriot warriors', 'netanyahu', 'salsa'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-japanese-versi',
+    title: '"I Love Israel and Netanyahu (Japanese Version)" - Lyric Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'umkBI1Qw_9k',
+    tags: ['patriot warriors', 'netanyahu', 'japanese'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-salsa-version-',
+    title: '"I Love Israel and Netanyahu (Salsa Version)" - Lyric Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: '2GekbCg6djc',
+    tags: ['patriot warriors', 'netanyahu', 'salsa'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-house-version-',
+    title: '"I Love Israel and Netanyahu (House Version)" - Music Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'RiTZHZhvIow',
+    tags: ['patriot warriors', 'netanyahu', 'house'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'i-love-israel-and-netanyahu-official-lyric',
+    title: '"I Love Israel and Netanyahu" (Official Lyric Video)',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'lt6V8UBGS3U',
+    tags: ['patriot warriors', 'netanyahu'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'we-are-renee-nicole-good-official-music-vi',
+    title: '"We Are Renee Nicole Good" - Official Music Video',
+    artist: 'The Patriot Warriors',
+    youtubeId: '_a_0uF3PE4s',
+    tags: ['patriot warriors'],
+    category: 'patriot-warriors',
+  },
+  {
+    id: 'the-patriot-warriors-we-are-charlie-kirk-a',
+    title: 'The Patriot Warriors - "We Are Charlie Kirk and George Floyd" (Official Visualizer)',
+    artist: 'The Patriot Warriors',
+    youtubeId: 'E5ErKko1IeU',
+    tags: ['patriot warriors', 'charlie kirk'],
+    category: 'patriot-warriors',
   },
 ];
