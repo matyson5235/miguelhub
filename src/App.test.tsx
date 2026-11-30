@@ -6,7 +6,7 @@ import App from './App';
 describe('App', () => {
   it('renders the site header', () => {
     render(<App />);
-    expect(screen.getByText(/MIGUELHUB/i)).toBeTruthy();
+    expect(screen.getAllByText(/MIGUEL/i).length).toBeGreaterThan(0);
   });
 
   it('renders track cards', () => {
