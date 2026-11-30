@@ -219,7 +219,7 @@ export default function App() {
         <>
           {/* ── Hero ───────────────────────────────────────────────────────── */}
           <section className="hero">
-            <h1 className="hero-title" style={{ marginBottom: '24px' }}>The Montagem &amp; Brainrot Vault</h1>
+            <h1 className="hero-title" style={{ marginBottom: '24px' }}>Miguel Hub</h1>
             <div className="search-wrap">
               <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
