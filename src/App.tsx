@@ -35,6 +35,8 @@ function useLegalRoute(): [LegalSlug | null, (slug: LegalSlug | null) => void] {
   return [legal, navigate];
 }
 
+type SortMode = 'default' | 'title-asc' | 'title-desc' | 'artist-asc';
+
 // ─── YouTube embed modal ───────────────────────────────────────────────────
 
 function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
@@ -105,7 +107,19 @@ function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
 
 function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void }) {
   return (
-    <article className="track-card" onClick={() => onPlay(track)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay(track); } }} role="button" aria-label={`Play ${track.title}`}>
+    <article
+      className="track-card"
+      onClick={() => onPlay(track)}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onPlay(track);
+        }
+      }}
+      role="button"
+      aria-label={`Play ${track.title}`}
+    >
       <div className="card-thumb">
         <img
           src={`https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`}
@@ -139,13 +153,22 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
 export default function App() {
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
   const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortMode>('default');
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
   const [legal, navigateLegal] = useLegalRoute();
 
+  const categoryCounts = useMemo(() => {
+    const map: Record<string, number> = { all: TRACKS.length };
+    for (const t of TRACKS) {
+      map[t.category] = (map[t.category] ?? 0) + 1;
+    }
+    return map;
+  }, []);
+
   const filtered = useMemo(() => {
-    return TRACKS.filter((t) => {
+    const q = query.trim().toLowerCase();
+    const list = TRACKS.filter((t) => {
       const matchCat = activeCategory === 'all' || t.category === activeCategory;
-      const q = query.toLowerCase();
       const matchQ =
         !q ||
         t.title.toLowerCase().includes(q) ||
@@ -153,7 +176,18 @@ export default function App() {
         t.tags.some((tag) => tag.toLowerCase().includes(q));
       return matchCat && matchQ;
     });
-  }, [activeCategory, query]);
+
+    if (sortBy === 'title-asc') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortBy === 'title-desc') {
+      return [...list].sort((a, b) => b.title.localeCompare(a.title));
+    }
+    if (sortBy === 'artist-asc') {
+      return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
+    }
+    return list;
+  }, [activeCategory, query, sortBy]);
 
   return (
     <>
@@ -185,9 +219,9 @@ export default function App() {
         <>
           {/* ── Hero ───────────────────────────────────────────────────────── */}
           <section className="hero">
-            <h1 className="hero-title">The Montagem &amp; Neck Hurt Vault</h1>
+            <h1 className="hero-title">The Montagem &amp; Brainrot Vault</h1>
             <p className="hero-sub">
-              Montagem · Mega Funk · Baile · Phonk · Neck Hurt — all in one place.
+              Miguel Funk · Neck Hurt · Diddy&apos;s Car · Misery · Italian Brainrot — {TRACKS.length} playable embeds.
             </p>
             <div className="search-wrap">
               <svg className="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -214,7 +248,7 @@ export default function App() {
                 onClick={() => setActiveCategory('all')}
                 style={{ touchAction: 'manipulation' }}
               >
-                All
+                All <span className="cat-count">{categoryCounts.all}</span>
               </button>
               {CATEGORIES.map((cat) => (
                 <button
@@ -224,7 +258,7 @@ export default function App() {
                   onClick={() => setActiveCategory(cat.id)}
                   style={{ touchAction: 'manipulation' }}
                 >
-                  {cat.label}
+                  {cat.label} <span className="cat-count">{categoryCounts[cat.id] ?? 0}</span>
                 </button>
               ))}
             </div>
@@ -232,6 +266,26 @@ export default function App() {
 
           {/* ── Grid ───────────────────────────────────────────────────────── */}
           <main className="grid-section" id="vault">
+            <div className="grid-toolbar">
+              <span className="grid-result-count">
+                Showing {filtered.length} {filtered.length === 1 ? 'track' : 'tracks'}
+              </span>
+              <label className="sort-label">
+                <span>Sort</span>
+                <select
+                  className="sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortMode)}
+                  aria-label="Sort tracks"
+                >
+                  <option value="default">Curated Order</option>
+                  <option value="title-asc">Title A–Z</option>
+                  <option value="title-desc">Title Z–A</option>
+                  <option value="artist-asc">Artist A–Z</option>
+                </select>
+              </label>
+            </div>
+
             {filtered.length === 0 ? (
               <p className="empty-state">No tracks match — try a different filter.</p>
             ) : (
@@ -248,7 +302,7 @@ export default function App() {
       {/* ── Footer ─────────────────────────────────────────────────────── */}
       <footer className="site-footer">
         <div className="footer-row">
-          <span>Miguelhub — Montagem &amp; Phonk vault · {TRACKS.length} tracks</span>
+          <span>Miguelhub — Montagem &amp; Brainrot vault · {TRACKS.length} tracks</span>
           {!legal && <span>Click any card to play</span>}
         </div>
         <nav className="footer-legal" aria-label="Legal">
