@@ -1,4 +1,4 @@
-const LAST_UPDATED = 'November 29, 2026';
+const LAST_UPDATED = 'November 30, 2026';
 
 export type LegalSlug = 'privacy' | 'terms' | 'disclaimer' | 'cookies';
 
@@ -46,6 +46,7 @@ const PAGES: Record<
         heading: '4. Third-party services (YouTube)',
         paragraphs: [
           'Playback uses YouTube embeds (including youtube-nocookie.com where available) and YouTube thumbnail images. When you open or play a track, YouTube may set cookies or similar technologies and collect data according to Google’s policies.',
+          'All embedded videos, audio, lyrics, and uploads are created and hosted solely by their respective YouTube creators and YouTube/Google—not by Miguel Hub. We do not author, endorse, or assume responsibility for any offensive, explicit, or hateful content that may appear in a third-party YouTube video. If you encounter an objectionable video, you can report it directly to YouTube or open an issue on our GitHub repository so we can remove the embed.',
           'We do not control YouTube’s tracking, ads, or data practices. Please review Google’s Privacy Policy and YouTube Terms of Service for details: https://policies.google.com/privacy and https://www.youtube.com/t/terms',
         ],
       },
@@ -121,8 +122,10 @@ const PAGES: Record<
       {
         heading: '3. Third-party content and YouTube',
         paragraphs: [
-          'Audio and video played through Miguelhub are hosted by YouTube / Google, not by Miguelhub. Titles, artists, thumbnails, and embeds are provided for discovery and convenience.',
-          'Your use of embedded players is also subject to YouTube’s Terms of Service and Google’s policies. Miguelhub does not grant you any license to download, copy, redistribute, or commercially exploit third-party content beyond what YouTube already permits.',
+          'Audio and video played through Miguel Hub are created, uploaded, and hosted solely by independent YouTube creators and YouTube / Google, not by Miguel Hub. Titles, artists, thumbnails, and embeds are indexed for discovery and convenience only.',
+          'Miguel Hub does not author, verify, endorse, or assume any responsibility or liability for the content, lyrics, audio, visuals, or viewpoints of any third-party YouTube video—including any offensive, explicit, or hateful material that may appear in a creator’s upload. Responsibility for any such content rests solely with the respective YouTube creator and YouTube / Google.',
+          'If you believe an embedded video is hateful, unlawful, or otherwise should not be listed, please report it directly to YouTube and open an issue on our GitHub repository so we can review and remove the embed.',
+          'Your use of embedded players is also subject to YouTube’s Terms of Service and Google’s policies. Miguel Hub does not grant you any license to download, copy, redistribute, or commercially exploit third-party content beyond what YouTube already permits.',
         ],
       },
       {
