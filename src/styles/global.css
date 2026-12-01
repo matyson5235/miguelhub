@@ -43,9 +43,6 @@ button {
 
 img { display: block; max-width: 100%; }
 
-/* ─── Google Fonts import ────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
-
 /* ─── Header ─────────────────────────────────────────────────────────────── */
 .site-header {
   position: sticky;
@@ -475,12 +472,37 @@ img { display: block; max-width: 100%; }
   padding: 2px 6px;
 }
 
-/* ─── Empty State ────────────────────────────────────────────────────────── */
+/* ─── Empty State & Load More ───────────────────────────────────────────── */
 .empty-state {
   text-align: center;
   color: var(--text-muted);
   padding: 60px 0;
   font-size: 15px;
+}
+
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.load-more-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 22px;
+  transition: border-color 0.15s, color 0.15s;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .load-more-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 /* ─── Footer ─────────────────────────────────────────────────────────────── */
