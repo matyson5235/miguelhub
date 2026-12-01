@@ -352,16 +352,41 @@ export default function App() {
 
       {/* ── Play All Concurrent Embeds ─────────────────────────────────── */}
       {playAllTracks.length > 0 && !legal && (
-        <div className="play-all-rack" aria-hidden="true">
-          {playAllTracks.map((t) => (
-            <iframe
-              key={`all-${t.id}`}
-              src={`https://www.youtube-nocookie.com/embed/${t.youtubeId}?autoplay=1&rel=0`}
-              title={t.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            />
-          ))}
-        </div>
+        <section className="play-all-panel" aria-label="Playing all tracks">
+          <div className="play-all-panel-header">
+            <span>
+              Playing <strong>{playAllTracks.length}</strong> tracks at once
+            </span>
+            <button
+              type="button"
+              className="play-all-btn play-all-btn-active"
+              onClick={() => setPlayAllTracks([])}
+              style={{ touchAction: 'manipulation' }}
+            >
+              Stop All
+            </button>
+          </div>
+          <div className="play-all-rack">
+            {playAllTracks.map((t) => (
+              <iframe
+                key={`all-${t.id}`}
+                src={`https://www.youtube.com/embed/${t.youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&rel=0`}
+                title={t.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                onLoad={(e) => {
+                  try {
+                    e.currentTarget.contentWindow?.postMessage(
+                      JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+                      '*',
+                    );
+                  } catch {
+                    // ignore cross-origin postMessage errors
+                  }
+                }}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </>
   );
