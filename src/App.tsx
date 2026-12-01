@@ -151,6 +151,8 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
 // ─── Main App ─────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 48;
+const PLAY_ALL_INITIAL = 6;
+const PLAY_ALL_DEFAULT_CAP = 32;
 
 export default function App() {
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
@@ -159,12 +161,28 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
   const [playAllTracks, setPlayAllTracks] = useState<Track[]>([]);
+  const [playAllActiveCount, setPlayAllActiveCount] = useState(0);
+  const [playAllCap, setPlayAllCap] = useState(PLAY_ALL_DEFAULT_CAP);
   const [legal, navigateLegal] = useLegalRoute();
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [activeCategory, query, sortBy]);
+
+  useEffect(() => {
+    if (playAllTracks.length === 0) {
+      setPlayAllActiveCount(0);
+      return;
+    }
+    const target = Math.min(playAllTracks.length, playAllCap);
+    if (playAllActiveCount >= target) return;
+
+    const timer = window.setTimeout(() => {
+      setPlayAllActiveCount((c) => Math.min(c + 2, target));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [playAllTracks.length, playAllActiveCount, playAllCap]);
 
   const categoryCounts = useMemo(() => {
     const map: Record<string, number> = { all: TRACKS.length };
@@ -303,10 +321,13 @@ export default function App() {
                   <button
                     type="button"
                     className="play-all-btn play-all-btn-active"
-                    onClick={() => setPlayAllTracks([])}
+                    onClick={() => {
+                      setPlayAllTracks([]);
+                      setPlayAllActiveCount(0);
+                    }}
                     style={{ touchAction: 'manipulation' }}
                   >
-                    Stop All ({playAllTracks.length})
+                    Stop All ({playAllActiveCount})
                   </button>
                 ) : (
                   <button
@@ -314,7 +335,9 @@ export default function App() {
                     className="play-all-btn"
                     onClick={() => {
                       setActiveTrack(null);
+                      setPlayAllCap(PLAY_ALL_DEFAULT_CAP);
                       setPlayAllTracks(filtered);
+                      setPlayAllActiveCount(Math.min(PLAY_ALL_INITIAL, filtered.length));
                     }}
                     disabled={filtered.length === 0}
                     style={{ touchAction: 'manipulation' }}
@@ -399,22 +422,41 @@ export default function App() {
         <section className="play-all-panel" aria-label="Playing all tracks">
           <div className="play-all-panel-header">
             <span>
-              Playing <strong>{playAllTracks.length}</strong> tracks at once
+              Playing <strong>{playAllActiveCount}</strong> of{' '}
+              <strong>{playAllTracks.length}</strong> tracks
             </span>
-            <button
-              type="button"
-              className="play-all-btn play-all-btn-active"
-              onClick={() => setPlayAllTracks([])}
-              style={{ touchAction: 'manipulation' }}
-            >
-              Stop All
-            </button>
+            <div className="toolbar-controls">
+              {playAllActiveCount < playAllTracks.length &&
+                playAllCap < playAllTracks.length && (
+                  <button
+                    type="button"
+                    className="load-more-btn"
+                    style={{ padding: '6px 12px', touchAction: 'manipulation' }}
+                    onClick={() =>
+                      setPlayAllCap((c) => Math.min(c + 12, playAllTracks.length))
+                    }
+                  >
+                    +12 More
+                  </button>
+                )}
+              <button
+                type="button"
+                className="play-all-btn play-all-btn-active"
+                onClick={() => {
+                  setPlayAllTracks([]);
+                  setPlayAllActiveCount(0);
+                }}
+                style={{ touchAction: 'manipulation' }}
+              >
+                Stop All
+              </button>
+            </div>
           </div>
           <div className="play-all-rack">
-            {playAllTracks.map((t) => (
+            {playAllTracks.slice(0, playAllActiveCount).map((t) => (
               <iframe
                 key={`all-${t.id}`}
-                src={`https://www.youtube.com/embed/${t.youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&rel=0`}
+                src={`https://www.youtube.com/embed/${t.youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&controls=0&rel=0`}
                 title={t.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 onLoad={(e) => {
