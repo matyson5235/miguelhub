@@ -155,6 +155,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortMode>('default');
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
+  const [playAllTracks, setPlayAllTracks] = useState<Track[]>([]);
   const [legal, navigateLegal] = useLegalRoute();
 
   const categoryCounts = useMemo(() => {
@@ -267,20 +268,45 @@ export default function App() {
               <span className="grid-result-count">
                 Showing {filtered.length} {filtered.length === 1 ? 'track' : 'tracks'}
               </span>
-              <label className="sort-label">
-                <span>Sort</span>
-                <select
-                  className="sort-select"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortMode)}
-                  aria-label="Sort tracks"
-                >
-                  <option value="default">Curated Order</option>
-                  <option value="title-asc">Title A–Z</option>
-                  <option value="title-desc">Title Z–A</option>
-                  <option value="artist-asc">Artist A–Z</option>
-                </select>
-              </label>
+              <div className="toolbar-controls">
+                {playAllTracks.length > 0 ? (
+                  <button
+                    type="button"
+                    className="play-all-btn play-all-btn-active"
+                    onClick={() => setPlayAllTracks([])}
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    Stop All ({playAllTracks.length})
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="play-all-btn"
+                    onClick={() => {
+                      setActiveTrack(null);
+                      setPlayAllTracks(filtered);
+                    }}
+                    disabled={filtered.length === 0}
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    Play All
+                  </button>
+                )}
+                <label className="sort-label">
+                  <span>Sort</span>
+                  <select
+                    className="sort-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortMode)}
+                    aria-label="Sort tracks"
+                  >
+                    <option value="default">Curated Order</option>
+                    <option value="title-asc">Title A–Z</option>
+                    <option value="title-desc">Title Z–A</option>
+                    <option value="artist-asc">Artist A–Z</option>
+                  </select>
+                </label>
+              </div>
             </div>
 
             {filtered.length === 0 ? (
@@ -322,6 +348,20 @@ export default function App() {
       {/* ── Modal ──────────────────────────────────────────────────────── */}
       {activeTrack && !legal && (
         <YTModal track={activeTrack} onClose={() => setActiveTrack(null)} />
+      )}
+
+      {/* ── Play All Concurrent Embeds ─────────────────────────────────── */}
+      {playAllTracks.length > 0 && !legal && (
+        <div className="play-all-rack" aria-hidden="true">
+          {playAllTracks.map((t) => (
+            <iframe
+              key={`all-${t.id}`}
+              src={`https://www.youtube-nocookie.com/embed/${t.youtubeId}?autoplay=1&rel=0`}
+              title={t.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            />
+          ))}
+        </div>
       )}
     </>
   );

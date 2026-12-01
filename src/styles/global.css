@@ -259,6 +259,61 @@ img { display: block; max-width: 100%; }
   border-color: var(--accent);
 }
 
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.play-all-btn {
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--radius-btn);
+  transition: background 0.12s, opacity 0.12s;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .play-all-btn:hover:not(:disabled) {
+    background: var(--accent-dim);
+  }
+}
+.play-all-btn:active:not(:disabled) {
+  opacity: 0.85;
+}
+.play-all-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.play-all-btn-active {
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.play-all-rack {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+  bottom: 0;
+  right: 0;
+}
+
+.play-all-rack iframe {
+  width: 1px;
+  height: 1px;
+  border: none;
+}
+
 .track-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
