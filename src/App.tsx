@@ -122,7 +122,7 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
     >
       <div className="card-thumb">
         <img
-          src={`https://i.ytimg.com/vi/${track.youtubeId}/hqdefault.jpg`}
+          src={`https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`}
           alt={track.title}
           loading="lazy"
           decoding="async"
@@ -150,13 +150,21 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
 
 // ─── Main App ─────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 48;
+
 export default function App() {
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortMode>('default');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
   const [playAllTracks, setPlayAllTracks] = useState<Track[]>([]);
   const [legal, navigateLegal] = useLegalRoute();
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [activeCategory, query, sortBy]);
 
   const categoryCounts = useMemo(() => {
     const map: Record<string, number> = { all: TRACKS.length };
@@ -189,6 +197,28 @@ export default function App() {
     }
     return list;
   }, [activeCategory, query, sortBy]);
+
+  const visibleTracks = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount],
+  );
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= filtered.length || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(c + PAGE_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, filtered.length]);
 
   return (
     <>
@@ -312,11 +342,25 @@ export default function App() {
             {filtered.length === 0 ? (
               <p className="empty-state">No tracks match — try a different filter.</p>
             ) : (
-              <div className="track-grid">
-                {filtered.map((t) => (
-                  <TrackCard key={t.id} track={t} onPlay={setActiveTrack} />
-                ))}
-              </div>
+              <>
+                <div className="track-grid">
+                  {visibleTracks.map((t) => (
+                    <TrackCard key={t.id} track={t} onPlay={setActiveTrack} />
+                  ))}
+                </div>
+                {visibleCount < filtered.length && (
+                  <div className="load-more-wrap" ref={loadMoreRef}>
+                    <button
+                      type="button"
+                      className="load-more-btn"
+                      onClick={() => setVisibleCount((c) => Math.min(c + PAGE_SIZE, filtered.length))}
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      Load more ({filtered.length - visibleCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </main>
         </>
