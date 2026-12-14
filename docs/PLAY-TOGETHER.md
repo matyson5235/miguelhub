@@ -9,6 +9,9 @@ server is needed: the site stays a static Vercel deploy.
 
 ## What you must set up once
 
+Prefer the command line? Use `docs/FIREBASE-CLI-SETUP.md`. It does the same job
+with the Firebase CLI and keeps the steps in one list.
+
 1. Go to <https://console.firebase.google.com> and create a project.
 2. In the project, open **Build → Authentication → Sign-in method** and turn on
    **Google**. Add your support email when Firebase asks for it.

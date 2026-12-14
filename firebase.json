@@ -1,0 +1,17 @@
+{
+  "database": {
+    "rules": "database.rules.json"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Miguel Hub",
+        "supportEmail": "matyson5235@gmail.com",
+        "authorizedRedirectUris": [
+          "http://localhost",
+          "https://miguelhub.vercel.app"
+        ]
+      }
+    }
+  }
+}
