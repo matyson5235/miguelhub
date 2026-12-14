@@ -255,7 +255,28 @@ const WAVE2 = {
   ],
 };
 
-for (const plan of PLAN) plan.queries.push(...(WAVE2[plan.category] ?? []));
+/** Third search wave: comedy rap battles between leaders and dictators. */
+const WAVE3 = {
+  'rap-battles': [
+    'hitler vs vader rap battle',
+    'hitler rap battle',
+    'netanyahu rap battle',
+    'benjamin netanyahu parody song',
+    'hitler vs netanyahu',
+    'epic rap battles hitler',
+    'rap battle dictators',
+    'rap battle politicians',
+    'mussolini rap battle',
+    'stalin rap battle',
+    'kim jong un rap battle',
+    'osama bin laden rap battle',
+  ],
+};
+
+for (const plan of PLAN) {
+  plan.queries.push(...(WAVE2[plan.category] ?? []));
+  plan.queries.push(...(WAVE3[plan.category] ?? []));
+}
 
 const slugged_ids = new Set();
 
