@@ -189,9 +189,20 @@ export function useRoom(user: User | null = null): RoomApi {
   const addTrack = useCallback(
     async (track: Track, user: User) => {
       if (!db || !code) return;
-      await push(ref(db, `rooms/${code}/queue`), toItem(track, user));
+      const item = toItem(track, user);
+      if (!room?.current) {
+        await update(ref(db, `rooms/${code}`), {
+          current: item,
+          startedAt: serverTimestamp(),
+          startElapsed: 0,
+          paused: false,
+          pausedElapsed: 0,
+        });
+      } else {
+        await push(ref(db, `rooms/${code}/queue`), item);
+      }
     },
-    [code],
+    [code, room],
   );
 
   const removeItem = useCallback(
