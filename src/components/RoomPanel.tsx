@@ -140,6 +140,7 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
                 now={room.serverNow}
                 onPause={() => void room.pause()}
                 onResume={() => void room.resume()}
+                onEnded={() => void room.next()}
               />
               <div className="room-now">
                 <div>

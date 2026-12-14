@@ -8,6 +8,7 @@ interface YouTubePlayer {
   pauseVideo?: () => void;
   seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime?: () => number;
+  getPlayerState?: () => number;
   destroy?: () => void;
 }
 
@@ -47,10 +48,11 @@ interface SyncedPlayerProps {
   now: () => number;
   onPause?: () => void;
   onResume?: () => void;
+  onEnded?: () => void;
 }
 
 /** Plays the room track and keeps it near the shared position. */
-export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps) {
+export function SyncedPlayer({ room, now, onPause, onResume, onEnded }: SyncedPlayerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const readyRef = useRef(false);
@@ -60,8 +62,10 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
   roomRef.current = room;
   const onPauseRef = useRef(onPause);
   const onResumeRef = useRef(onResume);
+  const onEndedRef = useRef(onEnded);
   onPauseRef.current = onPause;
   onResumeRef.current = onResume;
+  onEndedRef.current = onEnded;
 
   const currentId = room?.current?.youtubeId ?? null;
   currentIdRef.current = currentId;
@@ -96,7 +100,11 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
         events: {
           onStateChange: (event: { data: number }) => {
             const paused = roomRef.current?.paused ?? false;
-            // YT.PlayerState: 1 = playing, 2 = paused.
+            // YT.PlayerState: 0 = ended, 1 = playing, 2 = paused.
+            if (event.data === 0) {
+              onEndedRef.current?.();
+              return;
+            }
             if (event.data === 2 && !paused) onPauseRef.current?.();
             if (event.data === 1 && paused) onResumeRef.current?.();
           },
@@ -143,8 +151,9 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
           const drift = Math.abs(current - target);
           if (drift > 5 && typeof player.seekTo === 'function') player.seekTo(target, true);
         }
+        const state = typeof player.getPlayerState === 'function' ? player.getPlayerState() : undefined;
         if (room.paused && typeof player.pauseVideo === 'function') player.pauseVideo();
-        else if (typeof player.playVideo === 'function') player.playVideo();
+        else if (state !== 0 && typeof player.playVideo === 'function') player.playVideo();
       } catch {
         // The player is not ready yet; the next tick retries.
       }
