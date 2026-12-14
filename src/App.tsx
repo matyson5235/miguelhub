@@ -243,7 +243,7 @@ export default function App() {
   const [legal, navigateLegal] = useLegalRoute();
   const [roomOpen, setRoomOpen] = useState(false);
   const auth = useAuth();
-  const room = useRoom();
+  const room = useRoom(auth.user);
   const inRoom = room.status === 'in-room';
   const loadMoreRef = useRef<HTMLDivElement>(null);
 

@@ -45,11 +45,13 @@ export function useAuth(): AuthState {
       setError('Sign-in is not set up yet.');
       return;
     }
-    setError(null);
+        setError(null);
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      const result = await signInWithPopup(auth, new GoogleAuthProvider());
+      if (result.user) setUser(result.user);
     } catch (signInError) {
-      const message = signInError instanceof Error ? signInError.message : 'Sign-in failed.';
+      const message =
+        signInError instanceof Error ? signInError.message : 'Sign-in failed.';
       setError(message);
     }
   }, []);

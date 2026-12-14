@@ -48,7 +48,9 @@ function toItem(track: Track, user: User): RoomItem {
   };
 }
 
-export function useRoom(): RoomApi {
+const STORAGE_KEY = 'miguelhub.roomCode';
+
+export function useRoom(user: User | null = null): RoomApi {
   const [code, setCode] = useState<string | null>(null);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [status, setStatus] = useState<RoomStatus>('idle');
@@ -125,6 +127,7 @@ export function useRoom(): RoomApi {
       myUidRef.current = user.uid;
       setCode(newCode);
       setStatus('in-room');
+      try { localStorage.setItem(STORAGE_KEY, newCode); } catch { /* storage may be blocked */ }
     } catch (createError) {
       setError(createError instanceof Error ? createError.message : 'Could not create the room.');
       setStatus('idle');
@@ -144,6 +147,7 @@ export function useRoom(): RoomApi {
       if (!snapshot.exists()) {
         setError('No room has that code.');
         setStatus('idle');
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
         return;
       }
       await set(ref(db, `rooms/${nextCode}/members/${user.uid}`), {
@@ -154,6 +158,7 @@ export function useRoom(): RoomApi {
       myUidRef.current = user.uid;
       setCode(nextCode);
       setStatus('in-room');
+      try { localStorage.setItem(STORAGE_KEY, nextCode); } catch { /* storage may be blocked */ }
     } catch (joinError) {
       setError(joinError instanceof Error ? joinError.message : 'Could not join the room.');
       setStatus('idle');
@@ -162,19 +167,12 @@ export function useRoom(): RoomApi {
 
   const leaveRoom = useCallback(async () => {
     const uid = myUidRef.current;
-    if (db && code) {
-      const snapshot = await get(ref(db, `rooms/${code}`));
-      const value = snapshot.val() as RoomState | null;
-      const members = value?.members ?? {};
-      const others = Object.keys(members).filter((memberUid) => memberUid !== uid);
-      // The host closes the room; a guest only removes their own name.
-      if (!uid || value?.hostUid === uid || others.length === 0) {
-        await remove(ref(db, `rooms/${code}`));
-      } else {
-        await remove(ref(db, `rooms/${code}/members/${uid}`));
-      }
+    if (db && code && uid) {
+      // Rooms are permanent: leaving only removes your own name.
+      await remove(ref(db, `rooms/${code}/members/${uid}`));
     }
     myUidRef.current = null;
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
     setCode(null);
     setRoom(null);
     setStatus('idle');
@@ -238,6 +236,23 @@ export function useRoom(): RoomApi {
     const [key, item] = entries[0];
     await playItem(key, item);
   }, [code, room, playItem]);
+
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (!user) {
+      restoredRef.current = false;
+      return;
+    }
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
+    if (saved) void joinRoom(saved, user);
+  }, [user, joinRoom]);
 
   const members = useMemo(
     () =>
