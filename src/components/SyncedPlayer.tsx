@@ -81,6 +81,13 @@ export function SyncedPlayer({ room, now, onPause, onResume, onEnded }: SyncedPl
         videoId: id,
         startSeconds: Math.floor(roomElapsedMs(room, now()) / 1000),
       });
+      window.setTimeout(() => {
+        try {
+          player.playVideo?.();
+        } catch {
+          // Ignore; the next sync tick retries.
+        }
+      }, 300);
     } catch {
       // Ignore; the next sync tick retries.
     }
