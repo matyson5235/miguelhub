@@ -3,12 +3,12 @@ import { roomElapsedMs } from '../lib/roomCode';
 import type { RoomState } from '../rooms/roomTypes';
 
 interface YouTubePlayer {
-  loadVideoById: (options: { videoId: string; startSeconds?: number }) => void;
-  playVideo: () => void;
-  pauseVideo: () => void;
-  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  getCurrentTime: () => number;
-  destroy: () => void;
+  loadVideoById?: (options: { videoId: string; startSeconds?: number }) => void;
+  playVideo?: () => void;
+  pauseVideo?: () => void;
+  seekTo?: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime?: () => number;
+  destroy?: () => void;
 }
 
 declare global {
@@ -45,15 +45,38 @@ function loadYouTubeApi(): Promise<void> {
 interface SyncedPlayerProps {
   room: RoomState | null;
   now: () => number;
+  onPause?: () => void;
+  onResume?: () => void;
 }
 
 /** Plays the room track and keeps it near the shared position. */
-export function SyncedPlayer({ room, now }: SyncedPlayerProps) {
+export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
+  const readyRef = useRef(false);
   const videoIdRef = useRef<string | null>(null);
+  const currentIdRef = useRef<string | null>(null);
+  const roomRef = useRef<RoomState | null>(room);
+  roomRef.current = room;
 
   const currentId = room?.current?.youtubeId ?? null;
+  currentIdRef.current = currentId;
+
+  const tryLoad = (id: string) => {
+    const player = playerRef.current;
+    if (!player || !readyRef.current) return;
+    if (typeof player.loadVideoById !== 'function') return;
+    if (videoIdRef.current === id) return;
+    videoIdRef.current = id;
+    try {
+      player.loadVideoById({
+        videoId: id,
+        startSeconds: Math.floor(roomElapsedMs(room, now()) / 1000),
+      });
+    } catch {
+      // Ignore; the next sync tick retries.
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -62,33 +85,45 @@ export function SyncedPlayer({ room, now }: SyncedPlayerProps) {
 
     void loadYouTubeApi().then(() => {
       if (cancelled || !window.YT?.Player || !hostRef.current) return;
-      playerRef.current = new window.YT.Player(hostRef.current, {
+      const player = new window.YT.Player(hostRef.current, {
         width: '100%',
         height: '100%',
         playerVars: { rel: 0, playsinline: 1, controls: 1 },
+        events: {
+          onStateChange: (event: { data: number }) => {
+            const paused = roomRef.current?.paused ?? false;
+            // YT.PlayerState: 1 = playing, 2 = paused.
+            if (event.data === 2 && !paused) onPause?.();
+            if (event.data === 1 && paused) onResume?.();
+          },
+          onReady: () => {
+            if (cancelled) return;
+            readyRef.current = true;
+            playerRef.current = player;
+            const id = currentIdRef.current;
+            if (id) tryLoad(id);
+          },
+        },
       });
+      playerRef.current = player;
     });
 
     return () => {
       cancelled = true;
+      readyRef.current = false;
       try {
-        playerRef.current?.destroy();
+        playerRef.current?.destroy?.();
       } catch {
         // The iframe can already be gone.
       }
       playerRef.current = null;
+      videoIdRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    const player = playerRef.current;
-    if (!player || !currentId) return;
-    if (videoIdRef.current === currentId) return;
-    videoIdRef.current = currentId;
-    player.loadVideoById({
-      videoId: currentId,
-      startSeconds: Math.floor(roomElapsedMs(room, now()) / 1000),
-    });
+    if (!currentId) return;
+    tryLoad(currentId);
   }, [currentId, now, room]);
 
   useEffect(() => {
@@ -96,13 +131,16 @@ export function SyncedPlayer({ room, now }: SyncedPlayerProps) {
 
     const sync = () => {
       const player = playerRef.current;
-      if (!player || !room?.current) return;
+      if (!player || !readyRef.current || !room?.current) return;
       const target = roomElapsedMs(room, now()) / 1000;
       try {
-        const drift = Math.abs(player.getCurrentTime() - target);
-        if (drift > 2) player.seekTo(target, true);
-        if (room.paused) player.pauseVideo();
-        else player.playVideo();
+        const current = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : undefined;
+        if (typeof current === 'number') {
+          const drift = Math.abs(current - target);
+          if (drift > 2 && typeof player.seekTo === 'function') player.seekTo(target, true);
+        }
+        if (room.paused && typeof player.pauseVideo === 'function') player.pauseVideo();
+        else if (typeof player.playVideo === 'function') player.playVideo();
       } catch {
         // The player is not ready yet; the next tick retries.
       }

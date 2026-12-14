@@ -135,7 +135,12 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
 
           {room.room?.current ? (
             <>
-              <SyncedPlayer room={room.room} now={room.serverNow} />
+              <SyncedPlayer
+                room={room.room}
+                now={room.serverNow}
+                onPause={() => void room.pause()}
+                onResume={() => void room.resume()}
+              />
               <div className="room-now">
                 <div>
                   <p className="room-now-title">{room.room.current.title}</p>
