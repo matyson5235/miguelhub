@@ -34,6 +34,8 @@ export interface RoomApi {
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   next: () => Promise<void>;
+  restart: () => Promise<void>;
+  toggleLoop: () => Promise<void>;
 }
 
 function toItem(track: Track, user: User): RoomItem {
@@ -123,6 +125,7 @@ export function useRoom(user: User | null = null): RoomApi {
         startElapsed: 0,
         paused: false,
         pausedElapsed: 0,
+        loop: false,
       });
       await set(ref(db, `rooms/${newCode}/members/${user.uid}`), {
         name: user.displayName || 'Guest',
@@ -242,6 +245,21 @@ export function useRoom(user: User | null = null): RoomApi {
     await playItem(key, item);
   }, [code, room, playItem]);
 
+  const restart = useCallback(async () => {
+    if (!db || !code || !room?.current) return;
+    await update(ref(db, `rooms/${code}`), {
+      startedAt: serverTimestamp(),
+      startElapsed: 0,
+      paused: false,
+      pausedElapsed: 0,
+    });
+  }, [code, room]);
+
+  const toggleLoop = useCallback(async () => {
+    if (!db || !code) return;
+    await update(ref(db, `rooms/${code}`), { loop: !(room?.loop ?? false) });
+  }, [code, room]);
+
   const restoredRef = useRef(false);
   useEffect(() => {
     if (!user) {
@@ -284,5 +302,7 @@ export function useRoom(user: User | null = null): RoomApi {
     pause,
     resume,
     next,
+    restart,
+    toggleLoop,
   };
 }

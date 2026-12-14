@@ -25,6 +25,8 @@ export interface RoomState {
   paused: boolean;
   /** Milliseconds into the track at the moment of the pause. */
   pausedElapsed: number;
+  /** Whether the current track or queue should loop. */
+  loop?: boolean;
   queue?: Record<string, RoomItem> | null;
   members?: Record<string, RoomMember> | null;
 }

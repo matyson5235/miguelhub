@@ -140,7 +140,10 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
                 now={room.serverNow}
                 onPause={() => void room.pause()}
                 onResume={() => void room.resume()}
-                onEnded={() => void room.next()}
+                onEnded={() => {
+                  if (room.room?.loop) void room.restart();
+                  else void room.next();
+                }}
               />
               <div className="room-now">
                 <div>
@@ -167,6 +170,14 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
                   style={{ touchAction: 'manipulation' }}
                 >
                   Next
+                </button>
+                <button
+                  type="button"
+                  className={`room-secondary ${room.room?.loop ? 'room-toggle-active' : ''}`}
+                  onClick={() => void room.toggleLoop()}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  {room.room?.loop ? 'Loop On' : 'Loop'}
                 </button>
               </div>
             </>
