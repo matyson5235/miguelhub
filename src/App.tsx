@@ -19,6 +19,8 @@ import {
 } from './pages/LegalPages';
 import { useAuth } from './auth/useAuth';
 import { useRoom } from './rooms/useRoom';
+import { db, isFirebaseConfigured } from './lib/firebase';
+import { onValue, ref, set } from 'firebase/database';
 import { RoomPanel } from './components/RoomPanel';
 
 function pathToLegal(pathname: string): LegalSlug | null {
@@ -260,7 +262,9 @@ const PLAY_ALL_INITIAL = 6;
 const PLAY_ALL_DEFAULT_CAP = 32;
 
 export default function App() {
-  const [collection, setCollection] = useState<CollectionId>('all');
+    const [collection, setCollection] = useState<CollectionId>('all');
+  const auth = useAuth();
+  const room = useRoom(auth.user);
   const [favorites, setFavorites] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem('miguelhub.favorites');
@@ -270,19 +274,70 @@ export default function App() {
     }
   });
 
-  const toggleFavorite = useCallback((id: string) => {
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem('miguelhub.favorites', JSON.stringify([...next]));
-      } catch {
-        // Storage may be blocked.
+    const uid = auth.user?.uid ?? null;
+
+  const toggleFavorite = useCallback(
+    (id: string) => {
+      setFavorites((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+
+        if (uid && db) {
+          const obj: Record<string, true> = {};
+          for (const item of next) obj[item] = true;
+          void set(ref(db, `users/${uid}/favorites`), Object.keys(obj).length ? obj : null);
+        } else {
+          try {
+            localStorage.setItem('miguelhub.favorites', JSON.stringify([...next]));
+          } catch {
+            // Storage may be blocked.
+          }
+        }
+        return next;
+      });
+    },
+    [uid],
+  );
+
+  // Load favorites from Firebase for the signed-in user.
+  useEffect(() => {
+    if (!uid || !db) return;
+    const favRef = ref(db, `users/${uid}/favorites`);
+    const unsubscribe = onValue(favRef, (snapshot) => {
+      if (!snapshot.exists()) {
+        // Migrate any local favorites into the account once.
+        let local: string[] = [];
+        try {
+          local = JSON.parse(localStorage.getItem('miguelhub.favorites') || '[]');
+        } catch {
+          local = [];
+        }
+        if (local.length) {
+          const obj: Record<string, true> = {};
+          for (const id of local) obj[id] = true;
+          void set(favRef, obj);
+        } else {
+          setFavorites(new Set());
+        }
+        return;
       }
-      return next;
+      const value = snapshot.val() as Record<string, boolean> | null;
+      setFavorites(new Set(value ? Object.keys(value) : []));
     });
-  }, []);
+    return () => unsubscribe();
+  }, [uid]);
+
+  // Fall back to browser storage when signed out.
+  useEffect(() => {
+    if (uid || !isFirebaseConfigured) return;
+    try {
+      const raw = localStorage.getItem('miguelhub.favorites');
+      setFavorites(new Set(raw ? (JSON.parse(raw) as string[]) : []));
+    } catch {
+      setFavorites(new Set());
+    }
+  }, [uid]);
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
   const [subFilter, setSubFilter] = useState<SubFilterId>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -295,9 +350,7 @@ export default function App() {
   const [playAllActiveCount, setPlayAllActiveCount] = useState(0);
   const [playAllCap, setPlayAllCap] = useState(PLAY_ALL_DEFAULT_CAP);
   const [legal, navigateLegal] = useLegalRoute();
-  const [roomOpen, setRoomOpen] = useState(false);
-  const auth = useAuth();
-  const room = useRoom(auth.user);
+    const [roomOpen, setRoomOpen] = useState(false);
   const inRoom = room.status === 'in-room';
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
