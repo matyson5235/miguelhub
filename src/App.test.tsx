@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App', () => {
+  beforeEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
   it('renders the site header', () => {
     render(<App />);
     expect(screen.getAllByText(/MIGUEL/i).length).toBeGreaterThan(0);
@@ -19,5 +23,58 @@ describe('App', () => {
     render(<App />);
     await user.click(screen.getByRole('link', { name: 'Privacy Policy' }));
     expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeTruthy();
+  });
+
+  it('narrows the folder tabs to the selected collection', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const folderNav = () => within(screen.getByRole('navigation', { name: 'Filter by folder' }));
+    expect(folderNav().getByRole('button', { name: /Phonk & Hardtekk/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /Brainrot & Trollge/i })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /^Funk & Montagem/i }));
+
+    expect(folderNav().queryByRole('button', { name: /Phonk & Hardtekk/i })).toBeNull();
+    expect(folderNav().queryByRole('button', { name: /Brainrot & Trollge/i })).toBeNull();
+    expect(folderNav().getByRole('button', { name: /Miguel Funk/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /Neck Hurt/i })).toBeTruthy();
+  });
+
+  it('filters the catalog with a speed sub-chip', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const count = () => screen.getByTestId('result-count').textContent ?? '';
+    const before = Number(count().replace(/\D/g, ''));
+
+    await user.click(screen.getByRole('button', { name: 'Filter: Slowed' }));
+
+    const after = Number(count().replace(/\D/g, ''));
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThan(before);
+  });
+
+  it('switches between grid and folders view', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.queryAllByTestId('folder-section')).toHaveLength(0);
+
+    const viewToggle = within(screen.getByRole('group', { name: 'View mode' }));
+    await user.click(viewToggle.getByRole('button', { name: 'Folders view' }));
+    expect((await screen.findAllByTestId('folder-section')).length).toBeGreaterThan(0);
+
+    await user.click(screen.getAllByRole('button', { name: 'Open folder' })[0]);
+    expect(screen.queryAllByTestId('folder-section')).toHaveLength(0);
+    expect(document.querySelector('.track-grid')).not.toBeNull();
+  });
+
+  it('keeps the result count when sorting by shuffle', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const before = screen.getByTestId('result-count').textContent;
+
+    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'shuffle');
+
+    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'shuffle');
+    expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 });

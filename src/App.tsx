@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORIES, TRACKS, type Category, type Track } from './data/tracks';
+import {
+  COLLECTIONS,
+  FOLDERS,
+  SUBFILTERS,
+  TRACKS,
+  matchesSubFilter,
+  type Category,
+  type CollectionId,
+  type FolderMeta,
+  type SubFilterId,
+  type Track,
+} from './data/tracks';
 import {
   LEGAL_NAV,
   LegalPage,
@@ -35,7 +46,23 @@ function useLegalRoute(): [LegalSlug | null, (slug: LegalSlug | null) => void] {
   return [legal, navigate];
 }
 
-type SortMode = 'default' | 'title-asc' | 'title-desc' | 'artist-asc';
+type SortMode = 'curated' | 'title-asc' | 'title-desc' | 'artist-asc' | 'shuffle';
+type ViewMode = 'grid' | 'folders';
+
+/** Small deterministic PRNG so a shuffle order stays stable across re-renders. */
+function seededOrder(seed: number) {
+  return (a: Track, b: Track) => {
+    const hash = (track: Track) => {
+      let h = seed ^ 0x9e3779b9;
+      for (let i = 0; i < track.id.length; i += 1) {
+        h = Math.imul(h ^ track.id.charCodeAt(i), 0x85ebca6b);
+        h ^= h >>> 13;
+      }
+      return h >>> 0;
+    };
+    return hash(a) - hash(b);
+  };
+}
 
 // ─── YouTube embed modal ───────────────────────────────────────────────────
 
@@ -109,6 +136,7 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
   return (
     <article
       className="track-card"
+      data-testid="track-card"
       onClick={() => onPlay(track)}
       tabIndex={0}
       onKeyDown={(e) => {
@@ -148,6 +176,48 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
   );
 }
 
+// ─── Folders view ─────────────────────────────────────────────────────────
+
+function FolderSection({
+  folder,
+  tracks,
+  total,
+  onOpenFolder,
+  onPlay,
+}: {
+  folder: FolderMeta;
+  tracks: Track[];
+  total: number;
+  onOpenFolder: (id: Category) => void;
+  onPlay: (t: Track) => void;
+}) {
+  return (
+    <section className="folder-section" data-testid="folder-section" aria-label={folder.label}>
+      <div className="folder-head">
+        <div>
+          <h3 className="folder-title">{folder.label}</h3>
+          <p className="folder-count">
+            {total} {total === 1 ? 'track' : 'tracks'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="folder-open-btn"
+          onClick={() => onOpenFolder(folder.id)}
+          style={{ touchAction: 'manipulation' }}
+        >
+          Open folder
+        </button>
+      </div>
+      <div className="folder-preview">
+        {tracks.slice(0, 4).map((t) => (
+          <TrackCard key={t.id} track={t} onPlay={onPlay} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ─── Main App ─────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 48;
@@ -155,9 +225,13 @@ const PLAY_ALL_INITIAL = 6;
 const PLAY_ALL_DEFAULT_CAP = 32;
 
 export default function App() {
+  const [collection, setCollection] = useState<CollectionId>('all');
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
+  const [subFilter, setSubFilter] = useState<SubFilterId>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [query, setQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortMode>('default');
+  const [sortBy, setSortBy] = useState<SortMode>('curated');
+  const [shuffleSeed, setShuffleSeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
   const [playAllTracks, setPlayAllTracks] = useState<Track[]>([]);
@@ -168,7 +242,7 @@ export default function App() {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeCategory, query, sortBy]);
+  }, [activeCategory, collection, query, sortBy, subFilter, viewMode]);
 
   useEffect(() => {
     if (playAllTracks.length === 0) {
@@ -184,44 +258,71 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [playAllTracks.length, playAllActiveCount, playAllCap]);
 
-  const categoryCounts = useMemo(() => {
+  const collectionCounts = useMemo(() => {
     const map: Record<string, number> = { all: TRACKS.length };
+    for (const t of TRACKS) {
+      const col = FOLDERS.find((f) => f.id === t.category)?.collection;
+      if (col) map[col] = (map[col] ?? 0) + 1;
+    }
+    return map;
+  }, []);
+
+  const folderCounts = useMemo(() => {
+    const map: Record<string, number> = {};
     for (const t of TRACKS) {
       map[t.category] = (map[t.category] ?? 0) + 1;
     }
     return map;
   }, []);
 
+  const visibleFolders = useMemo(
+    () =>
+      FOLDERS.filter(
+        (folder) => collection === 'all' || folder.collection === collection,
+      ).filter((folder) => (folderCounts[folder.id] ?? 0) > 0),
+    [collection, folderCounts],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = TRACKS.filter((t) => {
-      const matchCat = activeCategory === 'all' || t.category === activeCategory;
+      const inCollection =
+        collection === 'all' ||
+        FOLDERS.some((f) => f.id === t.category && f.collection === collection);
+      const inCategory = activeCategory === 'all' || t.category === activeCategory;
       const matchQ =
         !q ||
         t.title.toLowerCase().includes(q) ||
         t.artist.toLowerCase().includes(q) ||
         t.tags.some((tag) => tag.toLowerCase().includes(q));
-      return matchCat && matchQ;
+      return inCollection && inCategory && matchQ && matchesSubFilter(t, subFilter);
     });
 
-    if (sortBy === 'title-asc') {
-      return [...list].sort((a, b) => a.title.localeCompare(b.title));
-    }
-    if (sortBy === 'title-desc') {
-      return [...list].sort((a, b) => b.title.localeCompare(a.title));
-    }
-    if (sortBy === 'artist-asc') {
-      return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
-    }
+    if (sortBy === 'title-asc') return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === 'title-desc') return [...list].sort((a, b) => b.title.localeCompare(a.title));
+    if (sortBy === 'artist-asc') return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
+    if (sortBy === 'shuffle') return [...list].sort(seededOrder(shuffleSeed));
     return list;
-  }, [activeCategory, query, sortBy]);
+  }, [activeCategory, collection, query, sortBy, shuffleSeed, subFilter]);
 
   const visibleTracks = useMemo(
     () => filtered.slice(0, visibleCount),
     [filtered, visibleCount],
   );
 
+  const folderGroups = useMemo(
+    () =>
+      visibleFolders
+        .map((folder) => ({
+          folder,
+          tracks: filtered.filter((t) => t.category === folder.id),
+        }))
+        .filter((group) => group.tracks.length > 0),
+    [filtered, visibleFolders],
+  );
+
   useEffect(() => {
+    if (viewMode === 'folders') return;
     const el = loadMoreRef.current;
     if (!el || visibleCount >= filtered.length || typeof IntersectionObserver === 'undefined') {
       return;
@@ -236,7 +337,25 @@ export default function App() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visibleCount, filtered.length]);
+  }, [visibleCount, filtered.length, viewMode]);
+
+  const selectCollection = (next: CollectionId) => {
+    setCollection(next);
+    setActiveCategory('all');
+    setPlayAllTracks([]);
+    setPlayAllActiveCount(0);
+  };
+
+  const selectCategory = (next: Category | 'all') => {
+    setActiveCategory(next);
+    setPlayAllTracks([]);
+    setPlayAllActiveCount(0);
+  };
+
+  const startShuffle = () => {
+    setShuffleSeed((s) => s + 1);
+    setSortBy('shuffle');
+  };
 
   return (
     <>
@@ -285,26 +404,44 @@ export default function App() {
             </div>
           </section>
 
-          {/* ── Category filter ────────────────────────────────────────────── */}
-          <nav className="cat-nav" aria-label="Filter by category">
+          {/* ── Collections (tier 1) ───────────────────────────────────────── */}
+          <nav className="collection-nav" aria-label="Filter by collection">
+            <div className="collection-nav-inner">
+              {COLLECTIONS.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  className={`collection-pill ${collection === col.id ? 'collection-pill-active' : ''}`}
+                  onClick={() => selectCollection(col.id)}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  {col.label} <span className="cat-count">{collectionCounts[col.id] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          {/* ── Folders (tier 2) ───────────────────────────────────────────── */}
+          <nav className="cat-nav" aria-label="Filter by folder">
             <div className="cat-nav-inner">
               <button
                 type="button"
                 className={`cat-btn ${activeCategory === 'all' ? 'cat-btn-active' : ''}`}
-                onClick={() => setActiveCategory('all')}
+                onClick={() => selectCategory('all')}
                 style={{ touchAction: 'manipulation' }}
               >
-                All <span className="cat-count">{categoryCounts.all}</span>
+                All {collection === 'all' ? 'Folders' : 'in view'}
+                <span className="cat-count">{collectionCounts[collection] ?? 0}</span>
               </button>
-              {CATEGORIES.map((cat) => (
+              {visibleFolders.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   className={`cat-btn ${activeCategory === cat.id ? 'cat-btn-active' : ''}`}
-                  onClick={() => setActiveCategory(cat.id)}
+                  onClick={() => selectCategory(cat.id)}
                   style={{ touchAction: 'manipulation' }}
                 >
-                  {cat.label} <span className="cat-count">{categoryCounts[cat.id] ?? 0}</span>
+                  {cat.label} <span className="cat-count">{folderCounts[cat.id] ?? 0}</span>
                 </button>
               ))}
             </div>
@@ -312,8 +449,46 @@ export default function App() {
 
           {/* ── Grid ───────────────────────────────────────────────────────── */}
           <main className="grid-section" id="vault">
+            <div className="filter-bar">
+              <div className="subfilter-chips" role="group" aria-label="Filter by speed or format">
+                {SUBFILTERS.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className={`subfilter-chip ${subFilter === chip.id ? 'subfilter-chip-active' : ''}`}
+                    aria-label={`Filter: ${chip.label}`}
+                    onClick={() => setSubFilter(chip.id)}
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="view-toggle" role="group" aria-label="View mode">
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === 'grid' ? 'view-toggle-btn-active' : ''}`}
+                  aria-label="Grid view"
+                  onClick={() => setViewMode('grid')}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  className={`view-toggle-btn ${viewMode === 'folders' ? 'view-toggle-btn-active' : ''}`}
+                  aria-label="Folders view"
+                  onClick={() => setViewMode('folders')}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  Folders
+                </button>
+              </div>
+            </div>
+
             <div className="grid-toolbar">
-              <span className="grid-result-count">
+              <span className="grid-result-count" data-testid="result-count">
                 Showing {filtered.length} {filtered.length === 1 ? 'track' : 'tracks'}
               </span>
               <div className="toolbar-controls">
@@ -350,13 +525,18 @@ export default function App() {
                   <select
                     className="sort-select"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SortMode)}
+                    onChange={(e) => {
+                      const next = e.target.value as SortMode;
+                      if (next === 'shuffle') startShuffle();
+                      else setSortBy(next);
+                    }}
                     aria-label="Sort tracks"
                   >
-                    <option value="default">Curated Order</option>
+                    <option value="curated">Curated Order</option>
                     <option value="title-asc">Title A–Z</option>
                     <option value="title-desc">Title Z–A</option>
                     <option value="artist-asc">Artist A–Z</option>
+                    <option value="shuffle">Shuffle</option>
                   </select>
                 </label>
               </div>
@@ -364,6 +544,22 @@ export default function App() {
 
             {filtered.length === 0 ? (
               <p className="empty-state">No tracks match — try a different filter.</p>
+            ) : viewMode === 'folders' ? (
+              <div className="folder-list">
+                {folderGroups.map(({ folder, tracks }) => (
+                  <FolderSection
+                    key={folder.id}
+                    folder={folder}
+                    tracks={tracks}
+                    total={tracks.length}
+                    onOpenFolder={(id) => {
+                      setViewMode('grid');
+                      selectCategory(id);
+                    }}
+                    onPlay={setActiveTrack}
+                  />
+                ))}
+              </div>
             ) : (
               <>
                 <div className="track-grid">

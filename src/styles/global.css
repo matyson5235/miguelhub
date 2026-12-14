@@ -746,3 +746,183 @@ img { display: block; max-width: 100%; }
   padding: 12px 16px 16px;
   border-top: 1px solid var(--border);
 }
+
+/* ─── Collections (tier 1) ───────────────────────────────────────────────── */
+.collection-nav {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4px 20px 12px;
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+.collection-nav::-webkit-scrollbar { display: none; }
+
+.collection-nav-inner {
+  display: flex;
+  gap: 6px;
+}
+
+.collection-pill {
+  flex-shrink: 0;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .collection-pill:hover { color: var(--text); border-color: #3a3a48; }
+}
+
+.collection-pill-active {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.collection-pill-active .cat-count { color: rgba(255, 255, 255, 0.75); }
+
+/* ─── Sub-filters & view toggle ──────────────────────────────────────────── */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.subfilter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  max-width: 100%;
+}
+.subfilter-chips::-webkit-scrollbar { display: none; }
+
+.subfilter-chip {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+  scroll-snap-align: start;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .subfilter-chip:hover { color: var(--text); }
+}
+
+.subfilter-chip-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.view-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  flex-shrink: 0;
+}
+
+.view-toggle-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-radius: 4px;
+  transition: color 0.12s, background 0.12s;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .view-toggle-btn:hover { color: var(--text); }
+}
+
+.view-toggle-btn-active {
+  color: #fff;
+  background: var(--accent);
+}
+
+/* ─── Folders view ───────────────────────────────────────────────────────── */
+.folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.folder-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 16px;
+}
+
+.folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.folder-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.folder-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.folder-open-btn {
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  transition: border-color 0.12s, color 0.12s;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .folder-open-btn:hover { border-color: var(--accent); color: var(--accent); }
+}
+
+.folder-preview {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 900px) {
+  .folder-preview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
