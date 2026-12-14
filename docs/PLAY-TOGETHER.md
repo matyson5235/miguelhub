@@ -1,0 +1,58 @@
+# Play together
+
+Listen to the same track with another person. One person creates a room, the
+other joins with the room code. Both can add tracks to the shared queue and both
+can play, pause and skip.
+
+Sign-in uses a Google account. Rooms use the Firebase Realtime Database, so no
+server is needed: the site stays a static Vercel deploy.
+
+## What you must set up once
+
+1. Go to <https://console.firebase.google.com> and create a project.
+2. In the project, open **Build → Authentication → Sign-in method** and turn on
+   **Google**. Add your support email when Firebase asks for it.
+3. Open **Build → Realtime Database → Create Database**. Pick a region. Copy the
+   database URL (it looks like `https://your-project-default-rtdb.firebaseio.com`).
+4. Open the **Rules** tab of the database, paste the content of
+   `database.rules.json` from this repo, and publish it.
+5. Open **Project settings → General → Your apps**, add a **Web app**, and copy
+   the `firebaseConfig` values.
+6. Create a `.env.local` file in the repo root with these names (see
+   `.env.example`):
+   - `VITE_FIREBASE_API_KEY`
+   - `VITE_FIREBASE_AUTH_DOMAIN`
+   - `VITE_FIREBASE_DATABASE_URL`
+   - `VITE_FIREBASE_PROJECT_ID`
+   - `VITE_FIREBASE_APP_ID`
+7. In **Authentication → Settings → Authorized domains**, add `localhost` (it is
+   there by default) and `miguelhub.vercel.app`.
+8. On Vercel, add the same five variables in **Project → Settings → Environment
+   Variables**, then redeploy.
+
+Without these values the site works as before and the Play together panel says
+that sign-in is not set up.
+
+## How it works
+
+- `src/lib/firebase.ts` reads the environment values and starts Firebase.
+- `src/auth/useAuth.ts` signs in with Google and keeps the session.
+- `src/rooms/useRoom.ts` creates and joins rooms, keeps the shared queue, and
+  tracks who started which track and when.
+- `src/components/SyncedPlayer.tsx` plays the room track with the YouTube
+  player and seeks to the shared position when it drifts by more than 2 seconds.
+- `src/components/RoomPanel.tsx` is the panel on the right.
+
+Room data lives in `rooms/<CODE>`:
+
+```
+hostUid, hostName, createdAt
+current:   the track that is playing
+startedAt: server time when the track started
+startElapsed / pausedElapsed: position inside the track
+paused:    true or false
+queue/<key>: tracks waiting to play
+members/<uid>: name and join time
+```
+
+The host leaving deletes the room. A guest leaving only removes their name.

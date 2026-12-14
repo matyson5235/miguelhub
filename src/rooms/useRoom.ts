@@ -1,0 +1,268 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  get,
+  onDisconnect,
+  onValue,
+  push,
+  ref,
+  remove,
+  serverTimestamp,
+  set,
+  update,
+} from 'firebase/database';
+import type { User } from 'firebase/auth';
+import { db, isFirebaseConfigured } from '../lib/firebase';
+import { makeRoomCode, normalizeRoomCode } from '../lib/roomCode';
+import type { Track } from '../data/tracks';
+import type { RoomItem, RoomState } from './roomTypes';
+
+export type RoomStatus = 'idle' | 'joining' | 'in-room';
+
+export interface RoomApi {
+  status: RoomStatus;
+  code: string | null;
+  room: RoomState | null;
+  members: { uid: string; name: string }[];
+  error: string | null;
+  serverNow: () => number;
+  createRoom: (user: User) => Promise<void>;
+  joinRoom: (code: string, user: User) => Promise<void>;
+  leaveRoom: () => Promise<void>;
+  addTrack: (track: Track, user: User) => Promise<void>;
+  removeItem: (key: string) => Promise<void>;
+  playItem: (key: string, item: RoomItem) => Promise<void>;
+  pause: () => Promise<void>;
+  resume: () => Promise<void>;
+  next: () => Promise<void>;
+}
+
+function toItem(track: Track, user: User): RoomItem {
+  return {
+    trackId: track.id,
+    title: track.title,
+    artist: track.artist,
+    youtubeId: track.youtubeId,
+    addedBy: user.uid,
+    addedByName: user.displayName || 'Guest',
+    addedAt: Date.now(),
+  };
+}
+
+export function useRoom(): RoomApi {
+  const [code, setCode] = useState<string | null>(null);
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const [status, setStatus] = useState<RoomStatus>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const offsetRef = useRef(0);
+  const myUidRef = useRef<string | null>(null);
+
+  const serverNow = useCallback(() => Date.now() + offsetRef.current, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+    return onValue(ref(db, '.info/serverTimeOffset'), (snapshot) => {
+      offsetRef.current = Number(snapshot.val()) || 0;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!code || !db) {
+      setRoom(null);
+      return;
+    }
+    return onValue(
+      ref(db, `rooms/${code}`),
+      (snapshot) => {
+        const value = snapshot.val() as RoomState | null;
+        setRoom(value);
+        if (!value) {
+          // The room was removed, for example when everybody left.
+          setStatus('idle');
+          setCode(null);
+        }
+      },
+      (listenError) => setError(listenError.message),
+    );
+  }, [code]);
+
+  const createRoom = useCallback(async (user: User) => {
+    if (!db) {
+      setError('Rooms are not set up yet.');
+      return;
+    }
+    setError(null);
+    setStatus('joining');
+    let newCode = makeRoomCode();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const snapshot = await get(ref(db, `rooms/${newCode}`));
+        if (!snapshot.exists()) break;
+      } catch (readError) {
+        setError(readError instanceof Error ? readError.message : 'Room lookup failed.');
+        setStatus('idle');
+        return;
+      }
+      newCode = makeRoomCode();
+    }
+
+    try {
+      const roomRef = ref(db, `rooms/${newCode}`);
+      await set(roomRef, {
+        hostUid: user.uid,
+        hostName: user.displayName || 'Host',
+        createdAt: serverTimestamp(),
+        current: null,
+        startedAt: null,
+        startElapsed: 0,
+        paused: false,
+        pausedElapsed: 0,
+      });
+      await set(ref(db, `rooms/${newCode}/members/${user.uid}`), {
+        name: user.displayName || 'Guest',
+        joinedAt: Date.now(),
+      });
+      onDisconnect(ref(db, `rooms/${newCode}/members/${user.uid}`)).remove();
+      myUidRef.current = user.uid;
+      setCode(newCode);
+      setStatus('in-room');
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : 'Could not create the room.');
+      setStatus('idle');
+    }
+  }, []);
+
+  const joinRoom = useCallback(async (rawCode: string, user: User) => {
+    if (!db) {
+      setError('Rooms are not set up yet.');
+      return;
+    }
+    const nextCode = normalizeRoomCode(rawCode);
+    setError(null);
+    setStatus('joining');
+    try {
+      const snapshot = await get(ref(db, `rooms/${nextCode}`));
+      if (!snapshot.exists()) {
+        setError('No room has that code.');
+        setStatus('idle');
+        return;
+      }
+      await set(ref(db, `rooms/${nextCode}/members/${user.uid}`), {
+        name: user.displayName || 'Guest',
+        joinedAt: Date.now(),
+      });
+      onDisconnect(ref(db, `rooms/${nextCode}/members/${user.uid}`)).remove();
+      myUidRef.current = user.uid;
+      setCode(nextCode);
+      setStatus('in-room');
+    } catch (joinError) {
+      setError(joinError instanceof Error ? joinError.message : 'Could not join the room.');
+      setStatus('idle');
+    }
+  }, []);
+
+  const leaveRoom = useCallback(async () => {
+    const uid = myUidRef.current;
+    if (db && code) {
+      const snapshot = await get(ref(db, `rooms/${code}`));
+      const value = snapshot.val() as RoomState | null;
+      const members = value?.members ?? {};
+      const others = Object.keys(members).filter((memberUid) => memberUid !== uid);
+      // The host closes the room; a guest only removes their own name.
+      if (!uid || value?.hostUid === uid || others.length === 0) {
+        await remove(ref(db, `rooms/${code}`));
+      } else {
+        await remove(ref(db, `rooms/${code}/members/${uid}`));
+      }
+    }
+    myUidRef.current = null;
+    setCode(null);
+    setRoom(null);
+    setStatus('idle');
+  }, [code]);
+
+  const addTrack = useCallback(
+    async (track: Track, user: User) => {
+      if (!db || !code) return;
+      await push(ref(db, `rooms/${code}/queue`), toItem(track, user));
+    },
+    [code],
+  );
+
+  const removeItem = useCallback(
+    async (key: string) => {
+      if (!db || !code) return;
+      await remove(ref(db, `rooms/${code}/queue/${key}`));
+    },
+    [code],
+  );
+
+  const playItem = useCallback(
+    async (key: string, item: RoomItem) => {
+      if (!db || !code) return;
+      await update(ref(db, `rooms/${code}`), {
+        current: item,
+        startedAt: serverTimestamp(),
+        startElapsed: 0,
+        paused: false,
+        pausedElapsed: 0,
+      });
+      await remove(ref(db, `rooms/${code}/queue/${key}`));
+    },
+    [code],
+  );
+
+  const pause = useCallback(async () => {
+    if (!db || !code || !room?.current) return;
+    const elapsed = room.paused
+      ? room.pausedElapsed ?? 0
+      : Math.max(0, serverNow() - (room.startedAt ?? serverNow()) + (room.startElapsed ?? 0));
+    await update(ref(db, `rooms/${code}`), { paused: true, pausedElapsed: elapsed });
+  }, [code, room, serverNow]);
+
+  const resume = useCallback(async () => {
+    if (!db || !code) return;
+    await update(ref(db, `rooms/${code}`), {
+      paused: false,
+      startedAt: serverTimestamp(),
+      startElapsed: room?.pausedElapsed ?? 0,
+    });
+  }, [code, room]);
+
+  const next = useCallback(async () => {
+    if (!db || !code) return;
+    const entries = Object.entries(room?.queue ?? {});
+    if (!entries.length) {
+      await update(ref(db, `rooms/${code}`), { current: null, startedAt: null });
+      return;
+    }
+    const [key, item] = entries[0];
+    await playItem(key, item);
+  }, [code, room, playItem]);
+
+  const members = useMemo(
+    () =>
+      Object.entries(room?.members ?? {}).map(([uid, member]) => ({
+        uid,
+        name: member?.name || 'Guest',
+      })),
+    [room],
+  );
+
+  return {
+    status,
+    code,
+    room,
+    members,
+    error,
+    serverNow,
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    addTrack,
+    removeItem,
+    playItem,
+    pause,
+    resume,
+    next,
+  };
+}

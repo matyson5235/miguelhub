@@ -17,6 +17,9 @@ import {
   isLegalSlug,
   type LegalSlug,
 } from './pages/LegalPages';
+import { useAuth } from './auth/useAuth';
+import { useRoom } from './rooms/useRoom';
+import { RoomPanel } from './components/RoomPanel';
 
 function pathToLegal(pathname: string): LegalSlug | null {
   const segment = pathname.replace(/^\//, '').replace(/\/$/, '');
@@ -238,7 +241,21 @@ export default function App() {
   const [playAllActiveCount, setPlayAllActiveCount] = useState(0);
   const [playAllCap, setPlayAllCap] = useState(PLAY_ALL_DEFAULT_CAP);
   const [legal, navigateLegal] = useLegalRoute();
+  const [roomOpen, setRoomOpen] = useState(false);
+  const auth = useAuth();
+  const room = useRoom();
+  const inRoom = room.status === 'in-room';
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // In a room a card adds to the shared queue; alone it opens the player.
+  const handleCardPlay = (track: Track) => {
+    if (inRoom && auth.user) {
+      setRoomOpen(true);
+      void room.addTrack(track, auth.user);
+      return;
+    }
+    setActiveTrack(track);
+  };
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
@@ -377,7 +394,38 @@ export default function App() {
             </svg>
             <span>Miguel <strong>Hub</strong></span>
           </a>
-          <span className="track-count">{TRACKS.length} tracks</span>
+          <div className="header-actions">
+            <span className="track-count">{TRACKS.length} tracks</span>
+            {auth.configured &&
+              (auth.user ? (
+                <button
+                  type="button"
+                  className="auth-chip"
+                  onClick={() => void auth.signOut()}
+                  title="Sign out"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  {auth.user.displayName?.split(' ')[0] ?? 'Signed in'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="auth-chip"
+                  onClick={() => void auth.signIn()}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  Sign in
+                </button>
+              ))}
+            <button
+              type="button"
+              className={`room-toggle ${inRoom ? 'room-toggle-active' : ''}`}
+              onClick={() => setRoomOpen((open) => !open)}
+              style={{ touchAction: 'manipulation' }}
+            >
+              {inRoom ? `Room ${room.code}` : 'Play together'}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -556,7 +604,7 @@ export default function App() {
                       setViewMode('grid');
                       selectCategory(id);
                     }}
-                    onPlay={setActiveTrack}
+                    onPlay={handleCardPlay}
                   />
                 ))}
               </div>
@@ -564,7 +612,7 @@ export default function App() {
               <>
                 <div className="track-grid">
                   {visibleTracks.map((t) => (
-                    <TrackCard key={t.id} track={t} onPlay={setActiveTrack} />
+                    <TrackCard key={t.id} track={t} onPlay={handleCardPlay} />
                   ))}
                 </div>
                 {visibleCount < filtered.length && (
@@ -607,6 +655,10 @@ export default function App() {
           ))}
         </nav>
       </footer>
+
+      {roomOpen && !legal && (
+        <RoomPanel auth={auth} room={room} onClose={() => setRoomOpen(false)} />
+      )}
 
       {/* ── Modal ──────────────────────────────────────────────────────── */}
       {activeTrack && !legal && (

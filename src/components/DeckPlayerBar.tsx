@@ -30,9 +30,10 @@ interface DeckPlayerBarProps {
   onPrevTrack: () => void;
   onNextTrack: () => void;
   onRandomDrop: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite: (variantId: string) => void;
   onToggleFxDrawer: () => void;
   onExportWav: () => void;
+  position?: 'bottom' | 'bottom-right';
 }
 
 function formatClock(seconds: number): string {
@@ -61,6 +62,7 @@ export function DeckPlayerBar({
   onToggleFavorite,
   onToggleFxDrawer,
   onExportWav,
+  position = 'bottom',
 }: DeckPlayerBarProps) {
   const title = activeCustomSlot
     ? `LOCAL: ${activeCustomSlot.fileName}`
@@ -72,7 +74,16 @@ export function DeckPlayerBar({
   );
 
   return (
-    <aside className="deck-dock" aria-label="Master Deck Transport">
+    <aside
+      className={`deck-dock ${position === 'bottom-right' ? 'deck-dock-bottom-right' : ''}`}
+      aria-label="Master Deck Transport"
+      style={{
+        bottom: position === 'bottom-right' ? '0' : 'auto',
+        right: position === 'bottom-right' ? '0' : 'auto',
+        left: position === 'bottom-right' ? 'auto' : undefined,
+        top: position === 'bottom-right' ? 'auto' : undefined,
+      }}
+    >
       <div className="deck-progress-track">
         <div
           className="deck-progress-fill"
@@ -142,7 +153,7 @@ export function DeckPlayerBar({
             <button
               type="button"
               className={`icon-btn ${isFavorite ? 'icon-btn-fav' : ''}`}
-              onClick={onToggleFavorite}
+              onClick={() => onToggleFavorite(activeVariant.id)}
               aria-label="Save active track to favorites"
             >
               <Heart size={15} strokeWidth={2} aria-hidden="true" />
@@ -172,6 +183,16 @@ export function DeckPlayerBar({
               <Download size={15} strokeWidth={2} aria-hidden="true" />
             )}
             {isExporting ? 'Rendering...' : 'Export .WAV'}
+          </button>
+
+          <button
+            type="button"
+            className={`nav-btn ${position === 'bottom-right' ? 'nav-btn-armed' : ''}`}
+            onClick={() => {}}
+            aria-label={`Move player to ${position === 'bottom' ? 'bottom-right corner' : 'bottom position'}`
+            }
+          >
+            {position === 'bottom-right' ? 'Corner' : 'Bottom'}
           </button>
         </div>
       </div>
