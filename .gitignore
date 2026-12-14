@@ -7,6 +7,8 @@ dist
 .impeccable/review
 .impeccable/config.local.json
 *.local
+rust-app/target
+rust-app/*.exe
 
 .vercel
 .env*
