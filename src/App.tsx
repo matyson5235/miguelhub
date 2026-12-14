@@ -135,7 +135,17 @@ function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
 
 // ─── Track card ───────────────────────────────────────────────────────────
 
-function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void }) {
+function TrackCard({
+  track,
+  onPlay,
+  favorite,
+  onToggleFavorite,
+}: {
+  track: Track;
+  onPlay: (t: Track) => void;
+  favorite: boolean;
+  onToggleFavorite: (id: string) => void;
+}) {
   return (
     <article
       className="track-card"
@@ -164,6 +174,18 @@ function TrackCard({ track, onPlay }: { track: Track; onPlay: (t: Track) => void
           </svg>
         </div>
       </div>
+      <button
+        type="button"
+        className={`fav-btn ${favorite ? 'fav-btn-active' : ''}`}
+        aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFavorite(track.id);
+        }}
+        style={{ touchAction: 'manipulation' }}
+      >
+        {favorite ? '★' : '☆'}
+      </button>
       <div className="card-body">
         <p className="card-title">{track.title}</p>
         <p className="card-artist">{track.artist}</p>
@@ -187,12 +209,16 @@ function FolderSection({
   total,
   onOpenFolder,
   onPlay,
+  favorites,
+  onToggleFavorite,
 }: {
   folder: FolderMeta;
   tracks: Track[];
   total: number;
   onOpenFolder: (id: Category) => void;
   onPlay: (t: Track) => void;
+  favorites: Set<string>;
+  onToggleFavorite: (id: string) => void;
 }) {
   return (
     <section className="folder-section" data-testid="folder-section" aria-label={folder.label}>
@@ -214,7 +240,13 @@ function FolderSection({
       </div>
       <div className="folder-preview">
         {tracks.slice(0, 4).map((t) => (
-          <TrackCard key={t.id} track={t} onPlay={onPlay} />
+          <TrackCard
+            key={t.id}
+            track={t}
+            onPlay={onPlay}
+            favorite={favorites.has(t.id)}
+            onToggleFavorite={onToggleFavorite}
+          />
         ))}
       </div>
     </section>
@@ -229,6 +261,28 @@ const PLAY_ALL_DEFAULT_CAP = 32;
 
 export default function App() {
   const [collection, setCollection] = useState<CollectionId>('all');
+  const [favorites, setFavorites] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('miguelhub.favorites');
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleFavorite = useCallback((id: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('miguelhub.favorites', JSON.stringify([...next]));
+      } catch {
+        // Storage may be blocked.
+      }
+      return next;
+    });
+  }, []);
   const [activeCategory, setActiveCategory] = useState<Category | 'all'>('all');
   const [subFilter, setSubFilter] = useState<SubFilterId>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -276,13 +330,13 @@ export default function App() {
   }, [playAllTracks.length, playAllActiveCount, playAllCap]);
 
   const collectionCounts = useMemo(() => {
-    const map: Record<string, number> = { all: TRACKS.length };
+    const map: Record<string, number> = { all: TRACKS.length, favorites: favorites.size };
     for (const t of TRACKS) {
       const col = FOLDERS.find((f) => f.id === t.category)?.collection;
       if (col) map[col] = (map[col] ?? 0) + 1;
     }
     return map;
-  }, []);
+  }, [favorites]);
 
   const folderCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -294,9 +348,11 @@ export default function App() {
 
   const visibleFolders = useMemo(
     () =>
-      FOLDERS.filter(
-        (folder) => collection === 'all' || folder.collection === collection,
-      ).filter((folder) => (folderCounts[folder.id] ?? 0) > 0),
+      collection === 'favorites'
+        ? []
+        : FOLDERS.filter(
+            (folder) => collection === 'all' || folder.collection === collection,
+          ).filter((folder) => (folderCounts[folder.id] ?? 0) > 0),
     [collection, folderCounts],
   );
 
@@ -305,6 +361,7 @@ export default function App() {
     const list = TRACKS.filter((t) => {
       const inCollection =
         collection === 'all' ||
+        (collection === 'favorites' && favorites.has(t.id)) ||
         FOLDERS.some((f) => f.id === t.category && f.collection === collection);
       const inCategory = activeCategory === 'all' || t.category === activeCategory;
       const matchQ =
@@ -320,7 +377,7 @@ export default function App() {
     if (sortBy === 'artist-asc') return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
     if (sortBy === 'shuffle') return [...list].sort(seededOrder(shuffleSeed));
     return list;
-  }, [activeCategory, collection, query, sortBy, shuffleSeed, subFilter]);
+  }, [activeCategory, collection, query, sortBy, shuffleSeed, subFilter, favorites]);
 
   const visibleTracks = useMemo(
     () => filtered.slice(0, visibleCount),
@@ -605,6 +662,8 @@ export default function App() {
                       selectCategory(id);
                     }}
                     onPlay={handleCardPlay}
+                    favorites={favorites}
+                    onToggleFavorite={toggleFavorite}
                   />
                 ))}
               </div>
@@ -612,7 +671,13 @@ export default function App() {
               <>
                 <div className="track-grid">
                   {visibleTracks.map((t) => (
-                    <TrackCard key={t.id} track={t} onPlay={handleCardPlay} />
+                    <TrackCard
+                      key={t.id}
+                      track={t}
+                      onPlay={handleCardPlay}
+                      favorite={favorites.has(t.id)}
+                      onToggleFavorite={toggleFavorite}
+                    />
                   ))}
                 </div>
                 {visibleCount < filtered.length && (

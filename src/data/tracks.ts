@@ -24,6 +24,7 @@ export type Category =
 
 export type CollectionId =
   | 'all'
+  | 'favorites'
   | 'funk-montagem'
   | 'meme-brainrot'
   | 'mashups-battles'
@@ -38,6 +39,7 @@ export interface FolderMeta {
 /** Tier 1: top-level collections. Each one groups a short set of folders. */
 export const COLLECTIONS: { id: CollectionId; label: string }[] = [
   { id: 'all', label: 'All' },
+  { id: 'favorites', label: 'Favorites' },
   { id: 'funk-montagem', label: 'Funk & Montagem' },
   { id: 'meme-brainrot', label: 'Meme & Brainrot' },
   { id: 'mashups-battles', label: 'Mashups & Battles' },

@@ -352,6 +352,7 @@ img { display: block; max-width: 100%; }
 
 /* ─── Track Card ─────────────────────────────────────────────────────────── */
 .track-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -425,6 +426,29 @@ img { display: block; max-width: 100%; }
 
 .card-body {
   padding: 12px 14px 14px;
+}
+
+.fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fav-btn-active {
+  color: #fbbf24;
 }
 
 .card-title {

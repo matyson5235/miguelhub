@@ -58,6 +58,10 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
   const currentIdRef = useRef<string | null>(null);
   const roomRef = useRef<RoomState | null>(room);
   roomRef.current = room;
+  const onPauseRef = useRef(onPause);
+  const onResumeRef = useRef(onResume);
+  onPauseRef.current = onPause;
+  onResumeRef.current = onResume;
 
   const currentId = room?.current?.youtubeId ?? null;
   currentIdRef.current = currentId;
@@ -93,8 +97,8 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
           onStateChange: (event: { data: number }) => {
             const paused = roomRef.current?.paused ?? false;
             // YT.PlayerState: 1 = playing, 2 = paused.
-            if (event.data === 2 && !paused) onPause?.();
-            if (event.data === 1 && paused) onResume?.();
+            if (event.data === 2 && !paused) onPauseRef.current?.();
+            if (event.data === 1 && paused) onResumeRef.current?.();
           },
           onReady: () => {
             if (cancelled) return;
