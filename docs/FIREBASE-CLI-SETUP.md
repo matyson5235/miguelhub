@@ -17,7 +17,7 @@ version `15.32.1`. Google Cloud SDK (`gcloud`) is not installed and is not neede
 | 5. Deploy the Google provider | Me | `deploy --only auth` reads `firebase.json` |
 | 6. Write `.env.local` | Me | Values come from step 3 |
 | 7. Add the same values to Vercel | Me | `vercel env add`, then redeploy |
-| 8. Add `miguelhub.vercel.app` to authorized domains | You (one click) | The CLI has no command for this list |
+| 8. Add `miguelhub.vercel.app` and `miguel-hub.online` to authorized domains | Done via the Identity Toolkit REST API | Not a CLI command, but scripted with the saved token |
 
 ## Before you start
 
@@ -137,7 +137,8 @@ work. Then `vercel --prod`, or redeploy from the Vercel dashboard.
 The CLI cannot edit this list. Open **Authentication → Settings → Authorized
 domains** and add these bare host names, with no `https://` and no port:
 
-- `miguelhub.vercel.app`
+- `miguelhub.vercel.app` (already there)
+- `miguel-hub.online` (added)
 - `localhost` (already there)
 
 Firebase adds `<project>.firebaseapp.com` by itself.
