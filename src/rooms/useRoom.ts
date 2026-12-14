@@ -56,6 +56,7 @@ export function useRoom(user: User | null = null): RoomApi {
   const [status, setStatus] = useState<RoomStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const offsetRef = useRef(0);
+  const offsetSetRef = useRef(false);
   const myUidRef = useRef<string | null>(null);
 
   const serverNow = useCallback(() => Date.now() + offsetRef.current, []);
@@ -63,7 +64,11 @@ export function useRoom(user: User | null = null): RoomApi {
   useEffect(() => {
     if (!isFirebaseConfigured || !db) return;
     return onValue(ref(db, '.info/serverTimeOffset'), (snapshot) => {
-      offsetRef.current = Number(snapshot.val()) || 0;
+      // Keep the first offset so later small changes do not make the song jump.
+      if (!offsetSetRef.current) {
+        offsetRef.current = Number(snapshot.val()) || 0;
+        offsetSetRef.current = true;
+      }
     });
   }, []);
 

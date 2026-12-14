@@ -139,9 +139,9 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
       const target = roomElapsedMs(room, now()) / 1000;
       try {
         const current = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : undefined;
-        if (typeof current === 'number') {
+        if (typeof current === 'number' && !room.paused) {
           const drift = Math.abs(current - target);
-          if (drift > 2 && typeof player.seekTo === 'function') player.seekTo(target, true);
+          if (drift > 5 && typeof player.seekTo === 'function') player.seekTo(target, true);
         }
         if (room.paused && typeof player.pauseVideo === 'function') player.pauseVideo();
         else if (typeof player.playVideo === 'function') player.playVideo();
@@ -151,7 +151,7 @@ export function SyncedPlayer({ room, now, onPause, onResume }: SyncedPlayerProps
     };
 
     sync();
-    if (!room?.paused) timer = window.setInterval(sync, 5000);
+    if (!room?.paused) timer = window.setInterval(sync, 10000);
     return () => {
       if (timer) window.clearInterval(timer);
     };
