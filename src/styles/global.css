@@ -1392,3 +1392,171 @@ img { display: block; max-width: 100%; }
   border: none;
   display: block;
 }
+
+/* ─── Mobile optimization ───────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .header-inner {
+    padding: 0 12px;
+    height: 52px;
+  }
+
+  .brand {
+    font-size: 15px;
+    gap: 7px;
+  }
+
+  .brand-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .hero {
+    padding: 20px 12px 14px;
+  }
+
+  .hero-title {
+    font-size: 26px;
+    margin-bottom: 12px;
+  }
+
+  .search-wrap {
+    max-width: 100%;
+  }
+
+  .search-input {
+    padding: 12px 14px 12px 40px;
+  }
+
+  .collection-nav {
+    padding: 4px 12px 10px;
+  }
+
+  .cat-nav-inner {
+    padding: 0 12px;
+    gap: 2px;
+  }
+
+  .cat-btn,
+  .collection-pill,
+  .subfilter-chip,
+  .view-toggle-btn,
+  .play-all-btn,
+  .load-more-btn,
+  .folder-open-btn {
+    min-height: 40px;
+  }
+
+  .grid-section {
+    padding: 14px 12px 96px;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .view-toggle {
+    align-self: flex-end;
+  }
+
+  .grid-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .toolbar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .track-grid {
+    gap: 10px;
+  }
+
+  @media (max-width: 360px) {
+    .track-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card-body {
+    padding: 9px 10px 11px;
+  }
+
+  .card-title {
+    font-size: 12.5px;
+  }
+
+  .card-artist {
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .fav-btn {
+    width: 34px;
+    height: 34px;
+    top: 6px;
+    right: 6px;
+  }
+
+  .modal-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .modal-box {
+    max-width: 100%;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-meta {
+    padding: 12px 44px 8px 12px;
+  }
+
+  .embed-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .modal-tags {
+    padding: 10px 12px 12px;
+  }
+
+  .room-panel {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: 72vh;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .play-all-panel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    border-radius: 14px 14px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .play-all-rack {
+    grid-template-columns: 1fr;
+    max-height: 150px;
+  }
+
+  .play-all-rack iframe {
+    height: 96px;
+  }
+
+  .site-footer {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}

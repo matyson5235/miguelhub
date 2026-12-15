@@ -134,7 +134,7 @@ function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
         </div>
         <div className="embed-wrap">
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&rel=0&modestbranding=1`}
+            src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
             title={track.title}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
