@@ -6,7 +6,7 @@
     "providers": {
       "googleSignIn": {
         "oAuthBrandDisplayName": "Miguel Hub",
-        "supportEmail": "matyson5235@gmail.com",
+        "supportEmail": "justanotheralt567@gmail.com",
         "authorizedRedirectUris": [
           "http://localhost",
           "https://miguelhub.vercel.app"

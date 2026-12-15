@@ -1,29 +1,38 @@
-# Miguelhub
+# Miguel Hub Desktop (portable)
 
-**360-Variant Montagem, Neck Hurt Funk, Mega Miguel Phonk & Brainrot Audio Vault + Live DJ FX Rig**
+Extract the zip anywhere. Run `miguelhub-desktop.exe`.
 
-Miguelhub synthesizes **30 TrackFamilies × 12 EditPresets = 360 playable TrackVariants** directly in the browser via the Web Audio API, paired with a live DJ FX Rack, local audio drop-in, and offline `.wav` export.
+Files:
+- `miguelhub-desktop.exe`
+- `WebView2Loader.dll`
+- `window.html`
 
-## Key Capabilities
+The app loads `window.html` from the same folder as the exe.
 
-- **360 Playable TrackVariants**: 30 curated compositions spanning *Neck Hurt & Mango Funk*, *Mega Miguel Phonk*, *Brainrot & Resurrected Memes*, *Krushfunk & Glitch*, and *Cathedral & Underground Baile*, each instantly playable across 12 DJ edit presets (*Original Mix*, *Slowed*, *Super Slowed*, *Ultra Slowed*, *Sped Up*, *Nightcore Hyper*, *Bass Boosted (+12dB)*, *Overdrive Clip*, *Cathedral Reverb*, *Phonk Cowbell Mix*, *Chopped & Screwed*, *8D Spatial Orbit*).
-- **Shared Real-Time & Offline DSP Graph**: Lookahead Web Audio synthesis (TR-808 cowbell leads, distorted 808 sub-bass + kick sidechain ducking, tamborzão percussion, dual-formant vocal chops, meme SFX) and an `OfflineAudioContext` RIFF PCM `.wav` renderer sharing one DSP path.
-- **Live DJ FX Rack & Local Drop-In**: Real-time Speed/Pitch (`0.50x`–`1.50x`), Sub-Bass Drive (`+14 dB`), Cathedral Reverb, Krush Distortion, 8D Spatial Orbit, Chopped Stutter Gate, Cowbell Presence, saved custom FX presets, and local `MP3`/`WAV`/`OGG` drop-in.
-- **Crate Management**: Grouped `Family Matrix (30 × 12)` and `Flat 360 Crate` browsing, BPM/subgenre/preset filters, Favorites, Recently Played, and custom named Crates persisted in `localStorage`.
+## Build the portable zip
 
-## Scripts
-
-```bash
-npm install
-npm run dev
-npm test
-npm run typecheck
-npm run build
+Run from the repo root:
+```
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& { $p = 'wix\zip.ps1'; & $p 'rust-target\release' 'dist\MiguelHub-portable.zip' }"
 ```
 
-## Architecture & Docs
+Output: `dist\MiguelHub-portable.zip`
 
-- [GLOSSARY.md](./GLOSSARY.md) — Domain terminology
-- [PRODUCT.md](./PRODUCT.md) — Product scope and constraints
-- [DESIGN.md](./DESIGN.md) — Design system tokens and guidelines
-- [docs/adr/](./docs/adr/) — Architectural Decision Records
+## Installable app
+
+This repo no longer builds the WiX MSI. The MSI path is on hold. The current deliverable is the portable zip in `dist/MiguelHub-portable.zip`.
+
+## Catalog
+
+The vault ships 12,569 unique meme tracks plus a dedicated **Misery × Neck Hurt** crate
+(1,117 tracks, starting with z7's `MISERY + (SLOWED) NECK HURT REMIX`). The crate is an overlay:
+tracks stay in their original genre folder and also surface in `src/data/curated-folders.ts`, so no
+video is listed twice.
+
+```bash
+npm run catalog:check           # stale overlay check + strict meme gate for the crate
+npm run catalog:build:mn        # regenerate the overlay from tracks.ts
+npm run catalog:validate        # report off-vibe entries across the whole catalog
+```
+
+Growth plan and the meme-only gate: [docs/ADDING-10K-TRACKS.md](docs/ADDING-10K-TRACKS.md).

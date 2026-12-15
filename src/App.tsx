@@ -12,6 +12,10 @@ import {
   type Track,
 } from './data/tracks';
 import {
+  CURATED_FOLDER_TRACK_IDS,
+  isTrackInCuratedFolder,
+} from './data/curated-folders';
+import {
   LEGAL_NAV,
   LegalPage,
   isLegalSlug,
@@ -383,18 +387,47 @@ export default function App() {
   }, [playAllTracks.length, playAllActiveCount, playAllCap]);
 
   const collectionCounts = useMemo(() => {
-    const map: Record<string, number> = { all: TRACKS.length, favorites: favorites.size };
-    for (const t of TRACKS) {
-      const col = FOLDERS.find((f) => f.id === t.category)?.collection;
-      if (col) map[col] = (map[col] ?? 0) + 1;
+    // Collections can overlap (a curated folder overlays its source folders),
+    // so count unique track ids per collection instead of summing folders.
+    const idsByCollection: Record<string, Set<string>> = {
+      all: new Set(TRACKS.map((track) => track.id)),
+      favorites: new Set(favorites),
+    };
+    for (const track of TRACKS) {
+      for (const folder of FOLDERS) {
+        if (
+          track.category !== folder.id &&
+          !isTrackInCuratedFolder(folder.id, track.id)
+        ) {
+          continue;
+        }
+        const ids = (idsByCollection[folder.collection] ??= new Set<string>());
+        ids.add(track.id);
+      }
     }
-    return map;
+    const counts: Record<string, number> = {};
+    for (const [collectionId, ids] of Object.entries(idsByCollection)) {
+      counts[collectionId] = ids.size;
+    }
+    return counts;
   }, [favorites]);
 
   const folderCounts = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const t of TRACKS) {
-      map[t.category] = (map[t.category] ?? 0) + 1;
+    for (const track of TRACKS) {
+      map[track.category] = (map[track.category] ?? 0) + 1;
+    }
+    for (const folderId of Object.keys(CURATED_FOLDER_TRACK_IDS)) {
+      const ids = new Set<string>();
+      for (const track of TRACKS) {
+        if (
+          track.category === folderId ||
+          isTrackInCuratedFolder(folderId, track.id)
+        ) {
+          ids.add(track.id);
+        }
+      }
+      map[folderId] = ids.size;
     }
     return map;
   }, []);
@@ -415,8 +448,15 @@ export default function App() {
       const inCollection =
         collection === 'all' ||
         (collection === 'favorites' && favorites.has(t.id)) ||
-        FOLDERS.some((f) => f.id === t.category && f.collection === collection);
-      const inCategory = activeCategory === 'all' || t.category === activeCategory;
+        FOLDERS.some(
+          (f) =>
+            f.collection === collection &&
+            (f.id === t.category || isTrackInCuratedFolder(f.id, t.id)),
+        );
+      const inCategory =
+        activeCategory === 'all' ||
+        t.category === activeCategory ||
+        isTrackInCuratedFolder(activeCategory, t.id);
       const matchQ =
         !q ||
         t.title.toLowerCase().includes(q) ||
@@ -440,6 +480,9 @@ export default function App() {
   const folderGroups = useMemo(
     () =>
       visibleFolders
+        // A curated crate is an overlay over folders that are already listed
+        // here, so rendering it too would show the same card twice.
+        .filter((folder) => !(folder.id in CURATED_FOLDER_TRACK_IDS))
         .map((folder) => ({
           folder,
           tracks: filtered.filter((t) => t.category === folder.id),

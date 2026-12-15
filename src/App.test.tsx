@@ -53,6 +53,46 @@ describe('App', () => {
     expect(after).toBeLessThan(before);
   });
 
+  it('opens the dedicated Misery × Neck Hurt folder with 100+ tracks', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const folderNav = within(screen.getByRole('navigation', { name: 'Filter by folder' }));
+    const folder = folderNav.getByRole('button', { name: /Misery × Neck Hurt/i });
+    const claimed = Number((folder.textContent ?? '').replace(/\D/g, ''));
+
+    expect(claimed).toBeGreaterThanOrEqual(100);
+    await user.click(folder);
+
+    const count = Number((screen.getByTestId('result-count').textContent ?? '').replace(/\D/g, ''));
+    expect(count).toBe(claimed);
+  });
+
+  it('does not repeat curated tracks under their source folders in folders view', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const viewToggle = within(screen.getByRole('group', { name: 'View mode' }));
+    await user.click(viewToggle.getByRole('button', { name: 'Folders view' }));
+
+    const sections = await screen.findAllByTestId('folder-section');
+    const labels = sections.map((section) => section.getAttribute('aria-label'));
+    expect(labels).not.toContain('Misery × Neck Hurt');
+    expect(labels).toContain('Misery & Pupsies');
+  });
+
+  it('keeps the collection pill count in sync with the grid', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const collections = within(screen.getByRole('navigation', { name: 'Filter by collection' }));
+    const pill = collections.getByRole('button', { name: /Meme & Brainrot/i });
+    const claimed = Number((pill.textContent ?? '').replace(/\D/g, ''));
+
+    await user.click(pill);
+
+    const shown = Number((screen.getByTestId('result-count').textContent ?? '').replace(/\D/g, ''));
+    expect(claimed).toBeGreaterThan(0);
+    expect(shown).toBe(claimed);
+  });
+
   it('switches between grid and folders view', async () => {
     const user = userEvent.setup();
     render(<App />);

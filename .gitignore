@@ -10,5 +10,9 @@ dist
 rust-app/target
 rust-app/*.exe
 
+# catalog discovery state and logs
+scripts/grow-catalog.log
+scripts/batches/.bulk-*.json
+
 .vercel
 .env*

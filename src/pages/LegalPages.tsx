@@ -76,7 +76,7 @@ const PAGES: Record<
         heading: '8. Your rights and choices',
         paragraphs: [
           'Depending on your location, you may have rights to access, correct, delete, or export your personal information, and to object to or restrict certain processing. You can also sign out at any time and clear local browser data.',
-          'To exercise these rights or request deletion of your account data, contact us through the channels on https://github.com/matyson5235/miguelhub. We will respond within a reasonable time and as required by applicable law.',
+          'To exercise these rights or request deletion of your account data, email us at justanotheralt567@gmail.com. We will respond within a reasonable time and as required by applicable law.',
         ],
       },
       {
@@ -106,7 +106,7 @@ const PAGES: Record<
       {
         heading: '13. Contact',
         paragraphs: [
-          'Questions about this Privacy Policy can be sent via the contact channels on https://github.com/matyson5235/miguelhub.',
+          'Questions about this Privacy Policy can be sent by email to justanotheralt567@gmail.com.',
         ],
       },
     ],
@@ -150,14 +150,14 @@ const PAGES: Record<
         paragraphs: [
           'Audio and video played through the Service are created, uploaded, and hosted solely by independent YouTube creators and YouTube/Google, not by Miguel Hub. Titles, artists, thumbnails, and embeds are indexed for discovery and convenience only.',
           'Miguel Hub does not author, verify, endorse, or assume responsibility or liability for third-party content, including any offensive, explicit, or hateful material that may appear in a creator’s upload. Responsibility for such content rests with the respective creator and YouTube/Google.',
-          'If you believe an embedded video is hateful, unlawful, or should not be listed, report it directly to YouTube and open an issue on our GitHub repository so we can review and remove the embed.',
+          'If you believe an embedded video is hateful, unlawful, or should not be listed, report it directly to YouTube and email us at justanotheralt567@gmail.com so we can review and remove the embed.',
           'Your use of embedded players is also subject to YouTube’s Terms of Service and Google’s policies. Miguel Hub does not grant you any license to download, copy, redistribute, or commercially exploit third-party content beyond what YouTube permits.',
         ],
       },
       {
         heading: '6. Copyright and DMCA',
         paragraphs: [
-          'We respect intellectual property rights. If you believe material on the Service infringes your copyright, provide the information required by the DMCA (or equivalent law in your jurisdiction) to the contact channels on our GitHub repository, and we will review and respond as required by law.',
+          'We respect intellectual property rights. If you believe material on the Service infringes your copyright, provide the information required by the DMCA (or equivalent law in your jurisdiction) to justanotheralt567@gmail.com, and we will review and respond as required by law.',
           'Because the Service embeds third-party YouTube videos, the fastest remedy for infringing video content is often to report it directly to YouTube.',
         ],
       },
@@ -227,7 +227,7 @@ const PAGES: Record<
       {
         heading: '17. Contact',
         paragraphs: [
-          'For questions about these Terms, use the contact channels on https://github.com/matyson5235/miguelhub.',
+          'For questions about these Terms, email justanotheralt567@gmail.com.',
         ],
       },
     ],
@@ -247,7 +247,7 @@ const PAGES: Record<
         heading: '2. Content ownership',
         paragraphs: [
           'All musical works, recordings, videos, and artwork referenced or embedded on Miguel Hub belong to their respective copyright owners. Miguel Hub does not claim ownership of third-party media.',
-          'If you believe content is listed in error or that an embed should be removed, please open an issue or contact the repository maintainers so we can review the listing promptly.',
+          'If you believe content is listed in error or that an embed should be removed, email justanotheralt567@gmail.com so we can review the listing promptly.',
         ],
       },
       {
@@ -271,7 +271,7 @@ const PAGES: Record<
       {
         heading: '6. External links',
         paragraphs: [
-          'Links to YouTube, Google policies, GitHub, or other sites are provided for convenience. We are not responsible for the content or practices of external sites.',
+          'Links to YouTube, Google policies, or other sites are provided for convenience. We are not responsible for the content or practices of external sites.',
         ],
       },
     ],

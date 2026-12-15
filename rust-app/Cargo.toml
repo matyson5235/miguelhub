@@ -7,6 +7,8 @@ edition = "2021"
 tao = "0.28"
 wry = "0.40"
 
+[build-dependencies]
+
 [profile.release]
 opt-level = "s"
 lto = true
