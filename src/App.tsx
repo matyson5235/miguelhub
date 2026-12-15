@@ -15,6 +15,7 @@ import {
   CURATED_FOLDER_TRACK_IDS,
   isTrackInCuratedFolder,
 } from './data/curated-folders';
+import { TRACK_VIEWS } from './data/track-views';
 import {
   LEGAL_NAV,
   LegalPage,
@@ -55,8 +56,21 @@ function useLegalRoute(): [LegalSlug | null, (slug: LegalSlug | null) => void] {
   return [legal, navigate];
 }
 
-type SortMode = 'curated' | 'title-asc' | 'title-desc' | 'artist-asc' | 'shuffle';
+type SortMode = 'views-desc' | 'curated' | 'title-asc' | 'title-desc' | 'artist-asc' | 'shuffle';
 type ViewMode = 'grid' | 'folders';
+
+const VIEW_FORMAT = new Intl.NumberFormat('en', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+function formatViews(views: number): string {
+  return VIEW_FORMAT.format(views);
+}
+
+function viewsOf(track: Track): number {
+  return TRACK_VIEWS.get(track.youtubeId) ?? -1;
+}
 
 /** Small deterministic PRNG so a shuffle order stays stable across re-renders. */
 function seededOrder(seed: number) {
@@ -152,6 +166,7 @@ function TrackCard({
   favorite: boolean;
   onToggleFavorite: (id: string) => void;
 }) {
+  const views = TRACK_VIEWS.get(track.youtubeId);
   return (
     <article
       className="track-card"
@@ -194,7 +209,10 @@ function TrackCard({
       </button>
       <div className="card-body">
         <p className="card-title">{track.title}</p>
-        <p className="card-artist">{track.artist}</p>
+        <p className="card-artist">
+          {track.artist}
+          {views != null ? ` · ${formatViews(views)} views` : ''}
+        </p>
         <div className="card-tags">
           {track.tags.slice(0, 2).map((t) => (
             <span key={t} className="tag tag-sm">
@@ -346,7 +364,7 @@ export default function App() {
   const [subFilter, setSubFilter] = useState<SubFilterId>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [query, setQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortMode>('curated');
+  const [sortBy, setSortBy] = useState<SortMode>('views-desc');
   const [shuffleSeed, setShuffleSeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
@@ -465,6 +483,9 @@ export default function App() {
       return inCollection && inCategory && matchQ && matchesSubFilter(t, subFilter);
     });
 
+    if (sortBy === 'views-desc') {
+      return [...list].sort((a, b) => viewsOf(b) - viewsOf(a));
+    }
     if (sortBy === 'title-asc') return [...list].sort((a, b) => a.title.localeCompare(b.title));
     if (sortBy === 'title-desc') return [...list].sort((a, b) => b.title.localeCompare(a.title));
     if (sortBy === 'artist-asc') return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
@@ -733,6 +754,7 @@ export default function App() {
                     }}
                     aria-label="Sort tracks"
                   >
+                    <option value="views-desc">Most Viewed</option>
                     <option value="curated">Curated Order</option>
                     <option value="title-asc">Title A–Z</option>
                     <option value="title-desc">Title Z–A</option>

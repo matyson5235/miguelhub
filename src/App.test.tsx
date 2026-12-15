@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
+import { TRACKS } from './data/tracks';
+import { TRACK_VIEWS } from './data/track-views';
 
 describe('App', () => {
   beforeEach(() => {
@@ -116,5 +118,18 @@ describe('App', () => {
 
     expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'shuffle');
     expect(screen.getByTestId('result-count').textContent).toBe(before);
+  });
+
+  it('sorts the vault by YouTube views by default', () => {
+    render(<App />);
+
+    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'views-desc');
+
+    const mostViewed = [...TRACKS].sort(
+      (a, b) => (TRACK_VIEWS.get(b.youtubeId) ?? -1) - (TRACK_VIEWS.get(a.youtubeId) ?? -1),
+    )[0];
+    const firstCard = screen.getAllByTestId('track-card')[0];
+
+    expect(firstCard.getAttribute('aria-label')).toBe(`Play ${mostViewed.title}`);
   });
 });
