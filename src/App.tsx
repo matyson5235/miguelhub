@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   COLLECTIONS,
   FOLDERS,
@@ -160,53 +160,63 @@ function TrackCard({
   onPlay,
   favorite,
   onToggleFavorite,
+  priority = 'lazy',
 }: {
   track: Track;
   onPlay: (t: Track) => void;
   favorite: boolean;
   onToggleFavorite: (id: string) => void;
+  priority?: 'high' | 'auto' | 'lazy';
 }) {
   const views = TRACK_VIEWS.get(track.youtubeId);
   return (
-    <article
-      className="track-card"
-      data-testid="track-card"
-      onClick={() => onPlay(track)}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onPlay(track);
-        }
-      }}
-      role="button"
-      aria-label={`Play ${track.title}`}
-    >
+    <article className="track-card" data-testid="track-card" onClick={() => onPlay(track)}>
       <div className="card-thumb">
-        <img
-          src={`https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`}
-          alt={track.title}
-          loading="lazy"
-          decoding="async"
-        />
-        <div className="card-play-btn" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <polygon points="5,3 19,12 5,21" />
-          </svg>
-        </div>
+        <button
+          type="button"
+          className="card-open"
+          aria-label={`Play ${track.title}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlay(track);
+          }}
+        >
+          <img
+            src={`https://i.ytimg.com/vi_webp/${track.youtubeId}/mqdefault.webp`}
+            alt=""
+            width={320}
+            height={180}
+            loading={priority === 'lazy' ? 'lazy' : 'eager'}
+            fetchPriority={
+              priority === 'high' ? 'high' : priority === 'auto' ? 'auto' : 'low'
+            }
+            decoding="async"
+            onError={(e) => {
+              const img = e.currentTarget;
+              if (img.dataset.fallback) return;
+              img.dataset.fallback = '1';
+              img.src = `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`;
+            }}
+          />
+          <span className="card-play-btn" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="5,3 19,12 5,21" />
+            </svg>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={`fav-btn ${favorite ? 'fav-btn-active' : ''}`}
+          aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(track.id);
+          }}
+          style={{ touchAction: 'manipulation' }}
+        >
+          {favorite ? '★' : '☆'}
+        </button>
       </div>
-      <button
-        type="button"
-        className={`fav-btn ${favorite ? 'fav-btn-active' : ''}`}
-        aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleFavorite(track.id);
-        }}
-        style={{ touchAction: 'manipulation' }}
-      >
-        {favorite ? '★' : '☆'}
-      </button>
       <div className="card-body">
         <p className="card-title">{track.title}</p>
         <p className="card-artist">
@@ -282,6 +292,50 @@ function FolderSection({
 const PAGE_SIZE = 48;
 const PLAY_ALL_INITIAL = 6;
 const PLAY_ALL_DEFAULT_CAP = 32;
+
+// Catalog-wide counts are static, so compute them once at module load instead
+// of looping over 12k+ tracks on the first render.
+const BASE_COLLECTION_COUNTS: Record<string, number> = (() => {
+  const idsByCollection: Record<string, Set<string>> = {
+    all: new Set(TRACKS.map((track) => track.id)),
+  };
+  for (const track of TRACKS) {
+    for (const folder of FOLDERS) {
+      if (
+        track.category !== folder.id &&
+        !isTrackInCuratedFolder(folder.id, track.id)
+      ) {
+        continue;
+      }
+      (idsByCollection[folder.collection] ??= new Set<string>()).add(track.id);
+    }
+  }
+  const counts: Record<string, number> = {};
+  for (const [collectionId, ids] of Object.entries(idsByCollection)) {
+    counts[collectionId] = ids.size;
+  }
+  return counts;
+})();
+
+const FOLDER_COUNTS: Record<string, number> = (() => {
+  const map: Record<string, number> = {};
+  for (const track of TRACKS) {
+    map[track.category] = (map[track.category] ?? 0) + 1;
+  }
+  for (const folderId of Object.keys(CURATED_FOLDER_TRACK_IDS)) {
+    const ids = new Set<string>();
+    for (const track of TRACKS) {
+      if (
+        track.category === folderId ||
+        isTrackInCuratedFolder(folderId, track.id)
+      ) {
+        ids.add(track.id);
+      }
+    }
+    map[folderId] = ids.size;
+  }
+  return map;
+})();
 
 export default function App() {
     const [collection, setCollection] = useState<CollectionId>('all');
@@ -364,6 +418,7 @@ export default function App() {
   const [subFilter, setSubFilter] = useState<SubFilterId>('all');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [sortBy, setSortBy] = useState<SortMode>('views-desc');
   const [shuffleSeed, setShuffleSeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -404,51 +459,13 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [playAllTracks.length, playAllActiveCount, playAllCap]);
 
-  const collectionCounts = useMemo(() => {
-    // Collections can overlap (a curated folder overlays its source folders),
-    // so count unique track ids per collection instead of summing folders.
-    const idsByCollection: Record<string, Set<string>> = {
-      all: new Set(TRACKS.map((track) => track.id)),
-      favorites: new Set(favorites),
-    };
-    for (const track of TRACKS) {
-      for (const folder of FOLDERS) {
-        if (
-          track.category !== folder.id &&
-          !isTrackInCuratedFolder(folder.id, track.id)
-        ) {
-          continue;
-        }
-        const ids = (idsByCollection[folder.collection] ??= new Set<string>());
-        ids.add(track.id);
-      }
-    }
-    const counts: Record<string, number> = {};
-    for (const [collectionId, ids] of Object.entries(idsByCollection)) {
-      counts[collectionId] = ids.size;
-    }
-    return counts;
-  }, [favorites]);
-
-  const folderCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const track of TRACKS) {
-      map[track.category] = (map[track.category] ?? 0) + 1;
-    }
-    for (const folderId of Object.keys(CURATED_FOLDER_TRACK_IDS)) {
-      const ids = new Set<string>();
-      for (const track of TRACKS) {
-        if (
-          track.category === folderId ||
-          isTrackInCuratedFolder(folderId, track.id)
-        ) {
-          ids.add(track.id);
-        }
-      }
-      map[folderId] = ids.size;
-    }
-    return map;
-  }, []);
+  // Collections can overlap (a curated folder overlays its source folders),
+  // so counts come from the precomputed unique-id sets; favorites is dynamic.
+  const collectionCounts = useMemo<Record<string, number>>(
+    () => ({ ...BASE_COLLECTION_COUNTS, favorites: favorites.size }),
+    [favorites],
+  );
+  const folderCounts = FOLDER_COUNTS;
 
   const visibleFolders = useMemo(
     () =>
@@ -461,7 +478,7 @@ export default function App() {
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     const list = TRACKS.filter((t) => {
       const inCollection =
         collection === 'all' ||
@@ -491,7 +508,7 @@ export default function App() {
     if (sortBy === 'artist-asc') return [...list].sort((a, b) => a.artist.localeCompare(b.artist));
     if (sortBy === 'shuffle') return [...list].sort(seededOrder(shuffleSeed));
     return list;
-  }, [activeCategory, collection, query, sortBy, shuffleSeed, subFilter, favorites]);
+  }, [activeCategory, collection, deferredQuery, sortBy, shuffleSeed, subFilter, favorites]);
 
   const visibleTracks = useMemo(
     () => filtered.slice(0, visibleCount),
@@ -788,13 +805,14 @@ export default function App() {
             ) : (
               <>
                 <div className="track-grid">
-                  {visibleTracks.map((t) => (
+                  {visibleTracks.map((t, index) => (
                     <TrackCard
                       key={t.id}
                       track={t}
                       onPlay={handleCardPlay}
                       favorite={favorites.has(t.id)}
                       onToggleFavorite={toggleFavorite}
+                      priority={index === 0 ? 'high' : index < 4 ? 'auto' : 'lazy'}
                     />
                   ))}
                 </div>

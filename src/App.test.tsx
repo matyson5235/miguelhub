@@ -130,6 +130,8 @@ describe('App', () => {
     )[0];
     const firstCard = screen.getAllByTestId('track-card')[0];
 
-    expect(firstCard.getAttribute('aria-label')).toBe(`Play ${mostViewed.title}`);
+    expect(
+      within(firstCard).getByRole('button', { name: `Play ${mostViewed.title}` }),
+    ).toBeTruthy();
   });
 });

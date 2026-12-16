@@ -1,6 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
 import { getDatabase, type Database } from 'firebase/database';
+import type { Auth } from 'firebase/auth';
 
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
@@ -16,8 +16,8 @@ export const isFirebaseConfigured = Boolean(
 );
 
 let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
 let db: Database | null = null;
+let authPromise: Promise<Auth | null> | null = null;
 
 if (isFirebaseConfigured) {
   app = initializeApp({
@@ -27,8 +27,20 @@ if (isFirebaseConfigured) {
     projectId: config.projectId,
     appId: config.appId,
   });
-  auth = getAuth(app);
   db = getDatabase(app);
 }
 
-export { auth, db };
+/**
+ * Firebase Auth is loaded on demand so its provider iframe and Google API
+ * script never compete with first paint on mobile. The module (and its GSI
+ * iframe) is only fetched once something actually needs auth state.
+ */
+export function getFirebaseAuth(): Promise<Auth | null> {
+  if (!isFirebaseConfigured || !app) return Promise.resolve(null);
+  if (!authPromise) {
+    authPromise = import('firebase/auth').then(({ getAuth }) => getAuth(app!));
+  }
+  return authPromise;
+}
+
+export { db };
