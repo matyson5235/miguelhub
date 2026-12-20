@@ -80,7 +80,7 @@ Priority: optional
 Architecture: amd64
 Maintainer: matyson5235 <matyson5235@gmail.com>
 Installed-Size: $INSTALLED_SIZE
-Depends: libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libsoup-3.0-0 | libsoup-3.0-0t64, libjavascriptcoregtk-4.1-0
+Depends: libwebkit2gtk-4.1-0, libgtk-3-0t64 | libgtk-3-0, libsoup-3.0-0 | libsoup-3.0-0t64, libjavascriptcoregtk-4.1-0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav
 Homepage: https://github.com/matyson5235/miguelhub
 Description: Miguel Hub desktop app
  Native desktop app for the Miguel Hub meme, brainrot and funk vault.

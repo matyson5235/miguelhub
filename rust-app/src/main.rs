@@ -74,8 +74,51 @@ ENVIRONMENT:
 
 fn main() {
     if let Err(error) = run() {
-        eprintln!("{APP_NAME}: {error}");
+        let mut message = format!("{APP_NAME}: {error}");
+        let text = message.to_ascii_lowercase();
+        if text.contains("webview2") {
+            message.push_str(
+                "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
+            );
+        }
+        eprintln!("{message}");
+        #[cfg(target_os = "windows")]
+        show_windows_error(&message);
         std::process::exit(1);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn show_windows_error(message: &str) {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn MessageBoxW(
+            window: *mut std::ffi::c_void,
+            text: *const u16,
+            caption: *const u16,
+            flags: u32,
+        ) -> i32;
+    }
+
+    let wide = |value: &str| -> Vec<u16> {
+        OsStr::new(value)
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
+    };
+    let text = wide(message);
+    let caption = wide(APP_NAME);
+    // MB_OK | MB_ICONERROR
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            text.as_ptr(),
+            caption.as_ptr(),
+            0x0000_0010,
+        );
     }
 }
 

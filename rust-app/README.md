@@ -24,10 +24,13 @@ file next to the binary.
   ```
 - **Rust:** stable toolchain (`cargo`, `rustc`).
 - **Linux:** `libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libsoup-3.0-dev`,
-  `dpkg-deb`, `fakeroot`.
+  `dpkg-deb`, `fakeroot`. The `.deb` depends on GStreamer media plugins
+  (`gstreamer1.0-plugins-base`, `-good`, `-bad`, `gstreamer1.0-libav`) so
+  YouTube video plays inside WebKitGTK.
 - **Windows:** MSVC or GNU Rust toolchain, NSIS (`makensis`) for the installer.
   WebView2 Runtime is required at runtime (included with Windows 11 and recent
-  Windows 10; the installer offers Microsoft's download page if it is missing).
+  Windows 10; the installer bundles Microsoft's WebView2 bootstrapper and
+  installs it automatically when missing).
 - **macOS:** Xcode command line tools for `iconutil` and `hdiutil`.
 
 ## Build and test

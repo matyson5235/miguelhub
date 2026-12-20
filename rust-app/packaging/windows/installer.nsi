@@ -16,6 +16,9 @@ ManifestDPIAware true
 !ifndef WEBVIEW2_LOADER
   !define WEBVIEW2_LOADER "WebView2Loader.dll"
 !endif
+!ifndef WEBVIEW2_BOOTSTRAPPER
+  !define WEBVIEW2_BOOTSTRAPPER "MicrosoftEdgeWebview2Setup.exe"
+!endif
 !ifndef OUTFILE
   !define OUTFILE "MiguelHub-${VERSION}-windows-x64-setup.exe"
 !endif
@@ -61,19 +64,45 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !insertmacro MUI_LANGUAGE "English"
 
+Function IsWebView2Installed
+  ; $0 becomes "1" when the WebView2 Runtime is registered. Check the 64-bit
+  ; view, WOW6432Node, and per-user locations that Microsoft documents.
+  StrCpy $0 ""
+  SetRegView 64
+  ReadRegStr $1 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
+  StrCmp $1 "" 0 webview2_found
+  ReadRegStr $1 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
+  StrCmp $1 "" 0 webview2_found
+  SetRegView 32
+  ReadRegStr $1 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
+  StrCmp $1 "" 0 webview2_found
+  ReadRegStr $1 HKCU "Software\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
+  StrCmp $1 "" 0 webview2_found
+  Return
+
+webview2_found:
+  StrCpy $0 "1"
+  Return
+FunctionEnd
+
 Function .onInit
   ; The WebView2 Runtime ships with Windows 11 and recent Windows 10 builds.
-  ; If it is missing, point the user at Microsoft's free Evergreen installer.
-  ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
-  StrCmp $0 "" 0 webview2_ok
-  ReadRegStr $0 HKCU "Software\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
-  StrCmp $0 "" webview2_missing webview2_ok
+  ; If it is missing, run Microsoft's bundled Evergreen bootstrapper silently.
+  InitPluginsDir
+  Call IsWebView2Installed
+  StrCmp $0 "1" webview2_ok
 
-webview2_missing:
-  MessageBox MB_OKCANCEL|MB_ICONINFORMATION \
-    "${APP_NAME} needs the Microsoft Edge WebView2 Runtime, which is not installed.$\n$\nClick OK to open Microsoft's download page. You can finish setup after installing the runtime." \
-    IDOK open_webview2 IDCANCEL cancel_install
-open_webview2:
+  DetailPrint "Installing Microsoft Edge WebView2 Runtime..."
+  SetOutPath "$PLUGINSDIR"
+  File /oname=$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe "${WEBVIEW2_BOOTSTRAPPER}"
+  ExecWait '"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" /silent /install' $2
+  Call IsWebView2Installed
+  StrCmp $0 "1" webview2_ok
+
+  MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION \
+    "${APP_NAME} needs the Microsoft Edge WebView2 Runtime, and it could not be installed automatically (exit code $2).$\n$\nClick OK to open Microsoft's download page. You can finish setup after installing the runtime." \
+    IDOK webview2_fallback IDCANCEL cancel_install
+webview2_fallback:
   ExecShell "open" "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
   Abort
 cancel_install:

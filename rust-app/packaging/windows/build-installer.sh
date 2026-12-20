@@ -67,9 +67,27 @@ WEBVIEW2_LOADER="$RUST_DIR/WebView2Loader.dll"
 ICON_FILE="$RUST_DIR/icons/icon.ico"
 OUT_FILE="$OUT_DIR/MiguelHub-${VERSION}-windows-x64-setup.exe"
 
+# Bundle Microsoft's small Evergreen WebView2 bootstrapper so the installer
+# can install the runtime automatically when it is missing.
+WEBVIEW2_BOOTSTRAPPER="${WEBVIEW2_BOOTSTRAPPER:-}"
+if [[ -z "$WEBVIEW2_BOOTSTRAPPER" ]]; then
+  BOOTSTRAPPER_DIR="$(mktemp -d)"
+  trap 'rm -rf "$BOOTSTRAPPER_DIR"' EXIT
+  WEBVIEW2_BOOTSTRAPPER="$BOOTSTRAPPER_DIR/MicrosoftEdgeWebview2Setup.exe"
+  if ! curl -fsSL --retry 3 -o "$WEBVIEW2_BOOTSTRAPPER" 'https://go.microsoft.com/fwlink/p/?LinkId=2124703'; then
+    echo "Could not download the Microsoft Edge WebView2 bootstrapper" >&2
+    exit 1
+  fi
+fi
+if [[ ! -f "$WEBVIEW2_BOOTSTRAPPER" ]]; then
+  echo "WebView2 bootstrapper not found at $WEBVIEW2_BOOTSTRAPPER" >&2
+  exit 1
+fi
+
 if command -v cygpath >/dev/null 2>&1; then
   SOURCE_EXE="$(cygpath -w -a "$SOURCE_EXE")"
   WEBVIEW2_LOADER="$(cygpath -w -a "$WEBVIEW2_LOADER")"
+  WEBVIEW2_BOOTSTRAPPER="$(cygpath -w -a "$WEBVIEW2_BOOTSTRAPPER")"
   ICON_FILE="$(cygpath -w -a "$ICON_FILE")"
   OUT_FILE="$(cygpath -w -a "$OUT_FILE")"
 fi
@@ -79,6 +97,7 @@ mkdir -p "$OUT_DIR"
   -DVERSION="$VERSION" \
   -DSOURCE_EXE="$SOURCE_EXE" \
   -DWEBVIEW2_LOADER="$WEBVIEW2_LOADER" \
+  -DWEBVIEW2_BOOTSTRAPPER="$WEBVIEW2_BOOTSTRAPPER" \
   -DICON_FILE="$ICON_FILE" \
   -DOUTFILE="$OUT_FILE" \
   "$SCRIPT_DIR/installer.nsi"
