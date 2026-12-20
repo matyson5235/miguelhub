@@ -45,6 +45,9 @@ if [[ ! -f "$EXE" ]]; then
   exit 1
 fi
 
+EXE_DIR="$(cd "$(dirname "$EXE")" && pwd)"
+EXE="$EXE_DIR/$(basename "$EXE")"
+
 MAKENSIS="${MAKENSIS:-}"
 if [[ -z "$MAKENSIS" ]]; then
   if command -v makensis >/dev/null 2>&1; then
@@ -65,10 +68,10 @@ ICON_FILE="$RUST_DIR/icons/icon.ico"
 OUT_FILE="$OUT_DIR/MiguelHub-${VERSION}-windows-x64-setup.exe"
 
 if command -v cygpath >/dev/null 2>&1; then
-  SOURCE_EXE="$(cygpath -w "$SOURCE_EXE")"
-  WEBVIEW2_LOADER="$(cygpath -w "$WEBVIEW2_LOADER")"
-  ICON_FILE="$(cygpath -w "$ICON_FILE")"
-  OUT_FILE="$(cygpath -w "$OUT_FILE")"
+  SOURCE_EXE="$(cygpath -w -a "$SOURCE_EXE")"
+  WEBVIEW2_LOADER="$(cygpath -w -a "$WEBVIEW2_LOADER")"
+  ICON_FILE="$(cygpath -w -a "$ICON_FILE")"
+  OUT_FILE="$(cygpath -w -a "$OUT_FILE")"
 fi
 
 mkdir -p "$OUT_DIR"
