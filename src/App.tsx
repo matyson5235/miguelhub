@@ -580,8 +580,8 @@ export default function App() {
                     }}
                     aria-label="Sort tracks"
                   >
-                    <option value="views-desc">Most Viewed</option>
                     <option value="created">Created Order</option>
+                    <option value="views-desc">Most Viewed</option>
                     <option value="title-asc">Title A–Z</option>
                     <option value="title-desc">Title Z–A</option>
                     <option value="artist-asc">Artist A–Z</option>

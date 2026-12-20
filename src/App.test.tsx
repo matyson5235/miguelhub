@@ -137,29 +137,29 @@ describe('App', () => {
     expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 
-  it('sorts by most viewed by default', () => {
+  it('sorts by created order by default', () => {
     render(<App />);
 
-    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'views-desc');
+    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'created');
+
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    const firstTrack = REAL_TRACKS[0];
+
+    expect(
+      within(firstCard).getByRole('button', { name: `Play ${firstTrack.title}` }),
+    ).toBeTruthy();
+  });
+
+  it('sorts by most viewed when chosen', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'views-desc');
 
     const firstCard = screen.getAllByTestId('track-card')[0];
 
     expect(
       within(firstCard).getByRole('button', { name: `Play ${mostViewedRealTrack.title}` }),
-    ).toBeTruthy();
-  });
-
-  it('sorts by created order when chosen', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-
-    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'created');
-
-    const firstTrack = REAL_TRACKS[0];
-    const firstCard = screen.getAllByTestId('track-card')[0];
-
-    expect(
-      within(firstCard).getByRole('button', { name: `Play ${firstTrack.title}` }),
     ).toBeTruthy();
   });
 

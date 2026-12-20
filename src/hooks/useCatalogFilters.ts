@@ -29,7 +29,7 @@ export interface FilterState {
 }
 
 export const PAGE_SIZE = 48;
-export const DEFAULT_SORT: SortMode = 'views-desc';
+export const DEFAULT_SORT: SortMode = 'created';
 
 const COLLECTION_IDS = new Set<string>(COLLECTIONS.map((item) => item.id));
 const SUBFILTER_IDS = new Set<string>(SUBFILTERS.map((item) => item.id));

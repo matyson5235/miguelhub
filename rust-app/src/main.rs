@@ -460,7 +460,8 @@ fn smoke_test_assets() -> AppResult<()> {
         return Err("embedded index response was empty".into());
     }
 
-    let asset_path = find_script_source(&index_body)
+    let index_html = String::from_utf8_lossy(&index_body);
+    let asset_path = find_script_source(&index_html)
         .ok_or("could not find the bundled JavaScript asset in index.html")?;
     let (asset_status, _, asset_body) = http_get(&base_url, &asset_path)?;
     if asset_status != 200 || asset_body.is_empty() {
@@ -480,7 +481,7 @@ fn smoke_test_assets() -> AppResult<()> {
     Ok(())
 }
 
-fn http_get(base_url: &str, path: &str) -> AppResult<(u16, String, String)> {
+fn http_get(base_url: &str, path: &str) -> AppResult<(u16, String, Vec<u8>)> {
     let addr = base_url
         .strip_prefix("http://")
         .ok_or("smoke test only supports http:// URLs")?
@@ -493,11 +494,14 @@ fn http_get(base_url: &str, path: &str) -> AppResult<(u16, String, String)> {
         "GET {path} HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n"
     )?;
 
-    let mut raw = String::new();
-    stream.read_to_string(&mut raw)?;
-    let (head, body) = raw
-        .split_once("\r\n\r\n")
+    let mut raw = Vec::new();
+    stream.read_to_end(&mut raw)?;
+    let split = raw
+        .windows(4)
+        .position(|window| window == b"\r\n\r\n")
         .ok_or("asset server returned a malformed HTTP response")?;
+    let head = String::from_utf8_lossy(&raw[..split]).into_owned();
+    let body = raw[split + 4..].to_vec();
     let status = head
         .lines()
         .next()
@@ -505,7 +509,7 @@ fn http_get(base_url: &str, path: &str) -> AppResult<(u16, String, String)> {
         .and_then(|value| value.parse::<u16>().ok())
         .ok_or("asset server response is missing an HTTP status")?;
 
-    Ok((status, head.to_owned(), body.to_owned()))
+    Ok((status, head, body))
 }
 
 fn find_script_source(html: &str) -> Option<String> {
