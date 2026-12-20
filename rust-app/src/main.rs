@@ -18,7 +18,7 @@ use tao::{
     event_loop::{ControlFlow, EventLoop},
     window::{Icon, WindowBuilder},
 };
-use wry::{NewWindowResponse, PageLoadEvent, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebViewBuilder};
 
 type AppResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -273,10 +273,44 @@ fn run() -> AppResult<()> {
         return smoke_test_assets();
     }
 
+    // One window per user. A second launch exits so the saved login and local
+    // data stay on the stable loopback origin instead of moving to a new port.
+    let has_dev_url = env::var("MIGUELHUB_DEV_URL")
+        .ok()
+        .is_some_and(|value| !value.trim().is_empty());
+    if !has_dev_url && server::running_instance() {
+        return Ok(());
+    }
+
     #[cfg(target_os = "windows")]
     prepare_windows_webview2();
 
     run_gui()
+}
+
+/// Persistent webview profile folder so login, favorites and local data survive
+/// every restart on all three platforms.
+fn webview_data_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    {
+        env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("MiguelHub"))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        env::var_os("HOME").map(|home| {
+            PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("MiguelHub")
+        })
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let base = env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| {
+            env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("share"))
+        });
+        base.map(|dir| dir.join("miguelhub-desktop"))
+    }
 }
 
 fn run_gui() -> AppResult<()> {
@@ -330,7 +364,12 @@ fn run_gui() -> AppResult<()> {
     let popup_origin = app_origin;
     let debug_diagnostics = env::var_os("MIGUELHUB_DESKTOP_DEBUG").is_some();
 
-    let mut webview_builder = WebViewBuilder::new()
+    let data_dir = webview_data_dir();
+    if let Some(dir) = &data_dir {
+        let _ = fs::create_dir_all(dir);
+    }
+    let mut web_context = WebContext::new(data_dir);
+    let mut webview_builder = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_url(&start_url)
         .with_background_color((12, 12, 14, 255))
         .with_clipboard(true)
@@ -338,7 +377,10 @@ fn run_gui() -> AppResult<()> {
         .with_initialization_script("window.__MIGUELHUB_DESKTOP__ = true;")
         .with_devtools(cfg!(debug_assertions) || debug_diagnostics)
         .with_navigation_handler(move |url| {
-            if is_app_url(&url, &navigation_origin) || is_media_embed_url(&url) {
+            // Keep Firebase auth pages inside the webview; sending them to the
+            // system browser only shows a blank Firebase site.
+            if is_app_url(&url, &navigation_origin) || is_media_embed_url(&url) || is_auth_url(&url)
+            {
                 true
             } else {
                 open_external(&url);
@@ -346,7 +388,7 @@ fn run_gui() -> AppResult<()> {
             }
         })
         .with_new_window_req_handler(move |url, _features| {
-            if is_app_url(&url, &popup_origin) {
+            if is_app_url(&url, &popup_origin) || is_auth_url(&url) {
                 NewWindowResponse::Allow
             } else {
                 open_external(&url);
@@ -453,6 +495,31 @@ fn is_app_url(candidate: &str, origin: &str) -> bool {
     };
 
     rest.is_empty() || rest.starts_with(['/', '?', '#'])
+}
+
+/// Firebase Auth and Google sign-in endpoints stay inside the app webview.
+fn is_auth_url(candidate: &str) -> bool {
+    let lower = candidate.to_ascii_lowercase();
+    let Some((scheme, rest)) = lower.split_once("://") else {
+        return false;
+    };
+    if scheme != "https" && scheme != "http" {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let authority = authority.rsplit('@').next().unwrap_or(authority);
+    let host = authority.split(':').next().unwrap_or(authority);
+    [
+        "firebaseapp.com",
+        "firebase.com",
+        "accounts.google.com",
+        "google.com",
+        "googleusercontent.com",
+        "gstatic.com",
+        "apis.google.com",
+    ]
+    .iter()
+    .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
 fn is_media_embed_url(candidate: &str) -> bool {

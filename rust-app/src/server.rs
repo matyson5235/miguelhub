@@ -59,6 +59,31 @@ impl Drop for ServerHandle {
 /// If another process owns the port, fall back to an ephemeral one.
 const PREFERRED_PORT: u16 = 47_821;
 
+/// True when another Miguel Hub Desktop instance already listens on the
+/// preferred port. A second launch then exits instead of moving to a new
+/// origin, which would lose the saved login and local data.
+pub fn running_instance() -> bool {
+    use std::net::{SocketAddr, TcpStream};
+    use std::time::Duration;
+
+    let addr = SocketAddr::from(([127, 0, 0, 1], PREFERRED_PORT));
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) else {
+        return false;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(800)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(800)));
+    let request = format!(
+        "GET /__miguelhub_ping HTTP/1.1\r\nHost: 127.0.0.1:{PREFERRED_PORT}\r\nConnection: close\r\n\r\n"
+    );
+    if std::io::Write::write_all(&mut stream, request.as_bytes()).is_err() {
+        return false;
+    }
+    let mut response = String::new();
+    let _ = std::io::Read::read_to_string(&mut stream, &mut response);
+    // Older builds answer the ping path with the app's SPA page, so accept both.
+    response.contains("miguelhub-instance") || response.contains("Miguel Hub")
+}
+
 /// Serves the embedded web bundle on a `127.0.0.1` port.
 pub fn start() -> Result<ServerHandle, Box<dyn std::error::Error + Send + Sync>> {
     let server =
@@ -114,6 +139,18 @@ fn handle_request(request: Request, auth_payload: &Arc<Mutex<Option<String>>>) {
 
     if path == "/__desktop_auth" || path == "/__desktop_auth_result" {
         handle_desktop_auth(request, &raw_url, path, is_head, auth_payload);
+        return;
+    }
+
+    if path == "/__miguelhub_ping" {
+        let _ = respond(
+            request,
+            200,
+            "text/plain; charset=utf-8",
+            Some("no-store"),
+            b"miguelhub-instance".to_vec(),
+            is_head,
+        );
         return;
     }
 
@@ -493,6 +530,18 @@ mod tests {
 
         let (status, _, _) = request(port, "GET", "/__desktop_auth");
         assert_eq!(status, 400);
+    }
+
+    #[test]
+    fn responds_to_instance_ping() {
+        let handle = start().expect("start asset server");
+        let port = handle.port();
+        let (status, _, body) = request(port, "GET", "/__miguelhub_ping");
+        assert_eq!(status, 200);
+        assert_eq!(String::from_utf8_lossy(&body), "miguelhub-instance");
+        if port == PREFERRED_PORT {
+            assert!(running_instance());
+        }
     }
 
     #[test]

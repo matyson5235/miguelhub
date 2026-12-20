@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   get,
+  limitToLast,
   onDisconnect,
   onValue,
+  orderByChild,
   push,
+  query,
   ref,
   remove,
   serverTimestamp,
@@ -279,13 +282,34 @@ export function useRoom(user: User | null = null): RoomApi {
     }
     if (restoredRef.current) return;
     restoredRef.current = true;
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(STORAGE_KEY);
-    } catch {
-      saved = null;
-    }
-    if (saved) void joinRoom(saved, user);
+
+    const autoJoin = async () => {
+      let target: string | null = null;
+      if (db) {
+        try {
+          const snapshot = await get(
+            query(ref(db, 'rooms'), orderByChild('createdAt'), limitToLast(1)),
+          );
+          const value = snapshot.val() as Record<string, unknown> | null;
+          const keys = value ? Object.keys(value) : [];
+          if (keys.length) target = keys[keys.length - 1];
+        } catch {
+          // The latest-room lookup needs the deployed database rules; fall back
+          // to the last room saved on this device.
+          target = null;
+        }
+      }
+      if (!target) {
+        try {
+          target = localStorage.getItem(STORAGE_KEY);
+        } catch {
+          target = null;
+        }
+      }
+      if (target) await joinRoom(target, user);
+    };
+
+    void autoJoin();
   }, [user, joinRoom]);
 
   const members = useMemo(

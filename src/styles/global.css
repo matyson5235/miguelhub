@@ -1362,6 +1362,26 @@ img { display: block; max-width: 100%; }
   min-height: 0;
 }
 
+.room-player-wrap {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 320px;
+  height: 180px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.room-player-wrap[data-expanded="true"] {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .room-player {
   position: relative;
   width: 100%;
@@ -2032,20 +2052,35 @@ img { display: block; max-width: 100%; }
   .player-play-btn:hover { background: var(--accent); color: #fff; }
 }
 
+/* Keep the YouTube iframe rendered and sized while collapsed so WebKitGTK
+   and WebView2 do not suspend media playback. It sits off-screen until the
+   video panel is expanded. */
 .player-dock-video-wrap {
-  display: none;
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 320px;
+  height: 180px;
   overflow: hidden;
   border-radius: 8px;
   background: #000;
-  aspect-ratio: 16 / 9;
-  position: relative;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .player-dock-video-wrap[data-expanded="true"] {
-  display: block;
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .player-dock-video-wrap iframe {
+  display: block;
   width: 100%;
   height: 100%;
   border: 0;
@@ -2148,8 +2183,24 @@ img { display: block; max-width: 100%; }
 
   .player-expand-btn { display: none; }
 
-  .player-dock-video-wrap[data-expanded="true"] {
-    display: none;
+  .room-player-wrap {
+    position: fixed;
+    left: -10000px;
+    top: 0;
+    width: 320px;
+    height: 180px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .room-player-wrap[data-expanded="true"] {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .subfilter-chip,

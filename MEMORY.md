@@ -34,9 +34,18 @@ Later commits on `main`:
 - `74ba9bb` Add 221 more Czech Paygorn meme songs.
 - `9271161` Add Czech Paygorn category with 59 Czech meme songs.
 
-## Current work / root-cause findings (not yet fixed or released)
+## Current work / root-cause findings (fixed in desktop 1.0.2)
 
-User’s latest requests:
+All three items below were fixed for desktop 1.0.2: desktop auth now starts at
+launch and saves persistence to IndexedDB/localStorage, the webview uses an
+explicit persistent data folder, a second launch exits instead of moving to a
+new port, the app auto-joins the newest room (rules allow the `rooms` query and
+index `createdAt`), and the media iframes stay rendered off-screen so audio
+plays while the video panel is collapsed. Firebase auth pages stay inside the
+webview instead of opening a blank page in the system browser. Rules were
+deployed and 1.0.2 Linux/Windows packages were built.
+
+Original notes kept for reference. User’s requests were:
 
 1. "make it so i am always logged in, not after every restart it logs me out"
 2. "also make it auto join the latest room"
@@ -108,7 +117,6 @@ User’s latest requests:
 
 ## What does not work right now
 
-- Persistent login across desktop restarts is NOT fixed yet (desktop still lazy-initializes auth and doesn’t explicitly set WebView data dir/guard port).
-- Auto-join latest room is NOT implemented; only last saved room code is restored, and database rules don’t allow latest-room query.
-- Desktop audio issue is NOT fixed; main suspect is the hidden `display: none` YouTube iframe container in `PlayerDock`, plus unverified YouTube/WebKit playback behavior.
-- No new release tagged for these fixes yet.
+- Nothing known from the 1.0.2 fixes. Desktop audio and real Google sign-in
+  were not listened to in a live WebKit session; they were verified with
+  builds, unit tests, CSS/DOM checks, and the deployed database rules query.

@@ -32,10 +32,44 @@ const fake = vi.hoisted(() => {
     else node[last] = value;
   };
 
-  const snapshotFor = (path: string) => ({
-    exists: () => readNode(path) !== null,
-    val: () => JSON.parse(JSON.stringify(readNode(path))),
+  interface QueryConstraint {
+    type: 'orderByChild' | 'limitToLast';
+    key?: string;
+    count?: number;
+  }
+
+  interface FakeQuery {
+    path: string;
+    constraints?: QueryConstraint[];
+  }
+
+  const snapshotValue = (value: unknown) => ({
+    exists: () => value !== null && value !== undefined,
+    val: () => JSON.parse(JSON.stringify(value ?? null)),
   });
+
+  const snapshotFor = (path: string) => snapshotValue(readNode(path));
+
+  const readQuery = (reference: FakeQuery) => {
+    const raw = readNode(reference.path);
+    const constraints = reference.constraints ?? [];
+    if (!constraints.length) return raw;
+    if (raw === null || typeof raw !== 'object') return raw;
+    let entries = Object.entries(raw as Tree);
+    for (const constraint of constraints) {
+      if (constraint.type === 'orderByChild' && constraint.key) {
+        const key = constraint.key;
+        entries = entries.sort(([, a], [, b]) => {
+          const av = (a as Tree | null)?.[key];
+          const bv = (b as Tree | null)?.[key];
+          return Number(av ?? 0) - Number(bv ?? 0);
+        });
+      } else if (constraint.type === 'limitToLast' && constraint.count) {
+        entries = entries.slice(-constraint.count);
+      }
+    }
+    return Object.fromEntries(entries);
+  };
 
   const emit = () => {
     for (const listener of [...listeners]) listener.cb(snapshotFor(listener.path));
@@ -78,7 +112,16 @@ const fake = vi.hoisted(() => {
     emit,
     read: readNode,
     ref: (_db: unknown, path: string) => ({ path }),
-    get: async (reference: { path: string }) => snapshotFor(reference.path),
+    query: (reference: { path: string }, ...constraints: QueryConstraint[]): FakeQuery => ({
+      path: reference.path,
+      constraints,
+    }),
+    orderByChild: (key: string): QueryConstraint => ({ type: 'orderByChild', key }),
+    limitToLast: (count: number): QueryConstraint => ({ type: 'limitToLast', count }),
+    get: async (reference: { path: string; constraints?: QueryConstraint[] }) => {
+      if (reference.constraints?.length) return snapshotValue(readQuery(reference));
+      return snapshotFor(reference.path);
+    },
     set: async (reference: { path: string }, value: unknown) => {
       writeNode(reference.path, value);
       emit();
@@ -124,6 +167,9 @@ vi.mock('../lib/firebase', () => ({ db: {}, isFirebaseConfigured: true }));
 
 vi.mock('firebase/database', () => ({
   ref: fake.ref,
+  query: fake.query,
+  orderByChild: fake.orderByChild,
+  limitToLast: fake.limitToLast,
   get: fake.get,
   set: fake.set,
   update: fake.update,
@@ -163,6 +209,36 @@ describe('useRoom', () => {
     expect(stored.hostUid).toBe('u1');
     expect(stored.current).toBeNull();
     expect((stored.members as Record<string, { name: string }>).u1.name).toBe('Ana');
+  });
+
+  it('auto-joins the newest room when a user signs in', async () => {
+    fake.reset();
+    await fake.set(
+      { path: 'rooms/OLDER' },
+      {
+        hostUid: 'u2',
+        hostName: 'Old',
+        createdAt: 100,
+        members: { u2: { name: 'Old', joinedAt: 1 } },
+      },
+    );
+    await fake.set(
+      { path: 'rooms/NEWER' },
+      {
+        hostUid: 'u3',
+        hostName: 'New',
+        createdAt: 200,
+        members: { u3: { name: 'New', joinedAt: 2 } },
+      },
+    );
+
+    const { result } = renderHook(() => useRoom(user));
+
+    await waitFor(() => expect(result.current.status).toBe('in-room'));
+    expect(result.current.code).toBe('NEWER');
+    expect(result.current.room?.hostName).toBe('New');
+    const stored = fake.read('rooms/NEWER/members/u1') as { name: string };
+    expect(stored.name).toBe('Ana');
   });
 
   it('reports a code that does not exist', async () => {

@@ -257,25 +257,31 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
             </div>
           </div>
 
+          <div
+            className="room-player-wrap"
+            data-expanded={expanded ? 'true' : 'false'}
+            aria-hidden={!expanded}
+          >
+            {current ? (
+              <SyncedPlayer
+                room={room.room}
+                now={room.serverNow}
+                onPause={() => void room.pause()}
+                onResume={() => void room.resume()}
+                onEnded={() => {
+                  if (room.room?.loop) void room.restart();
+                  else void room.next();
+                }}
+              />
+            ) : expanded ? (
+              <p className="room-note">
+                Nothing is playing. Add a track from the catalog to start the room.
+              </p>
+            ) : null}
+          </div>
+
           {expanded && (
             <div className="room-expanded">
-              {current ? (
-                <SyncedPlayer
-                  room={room.room}
-                  now={room.serverNow}
-                  onPause={() => void room.pause()}
-                  onResume={() => void room.resume()}
-                  onEnded={() => {
-                    if (room.room?.loop) void room.restart();
-                    else void room.next();
-                  }}
-                />
-              ) : (
-                <p className="room-note">
-                  Nothing is playing. Add a track from the catalog to start the room.
-                </p>
-              )}
-
               <div className="room-details">
                 <div className="room-code-row">
                   <span className="room-code">{room.code}</span>

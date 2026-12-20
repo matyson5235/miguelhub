@@ -8,7 +8,7 @@ ManifestDPIAware true
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.1"
+  !define VERSION "1.0.2"
 !endif
 !ifndef SOURCE_EXE
   !define SOURCE_EXE "target\release\miguelhub-desktop.exe"

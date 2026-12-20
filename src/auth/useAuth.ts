@@ -185,7 +185,10 @@ export function useAuth(): AuthState {
         });
     };
 
-    if (takeRedirectFlag()) {
+    // The desktop app must restore the saved session right away so the user
+    // stays signed in after every restart. The website still waits for the
+    // first interaction to keep third-party work off first paint.
+    if (takeRedirectFlag() || desktop) {
       void start();
       return () => {
         cancelled = true;

@@ -116,7 +116,20 @@ export function ensureFirebase(): Promise<boolean> {
 export function getFirebaseAuth(): Promise<Auth | null> {
   if (!isFirebaseConfigured || !app) return Promise.resolve(null);
   if (!authPromise) {
-    authPromise = import('firebase/auth').then(({ getAuth }) => getAuth(app!));
+    authPromise = import('firebase/auth').then(async (module) => {
+      const auth = module.getAuth(app!);
+      // Keep the signed-in session on disk so every restart stays signed in.
+      try {
+        await module.setPersistence(auth, module.indexedDBLocalPersistence);
+      } catch {
+        try {
+          await module.setPersistence(auth, module.browserLocalPersistence);
+        } catch {
+          // Fall back to the SDK default when storage is blocked.
+        }
+      }
+      return auth;
+    });
   }
   return authPromise;
 }

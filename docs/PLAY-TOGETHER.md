@@ -7,8 +7,15 @@ can play, pause and skip.
 On the website you can sign in with Google (with a redirect fallback when a
 browser blocks the popup) or continue as a guest. In the desktop app, **Sign in
 with Google** opens the sign-in bridge page in your normal browser, then hands
-the session back to the app; **Continue as guest** still works too. Rooms use the Firebase Realtime Database, so no server
+the session back to the app; **Continue as guest** still works too. The desktop
+app keeps the session on disk and restores it at every launch, so you stay
+signed in across restarts. Rooms use the Firebase Realtime Database, so no server
 is needed: the site stays a static Vercel deploy.
+
+When you sign in, the app looks up the newest room (by `createdAt`) and joins
+it automatically. If that lookup fails, it tries the last room saved on this
+device. After you leave a room in the same session, the app does not join it
+again.
 
 ## What you must set up once
 
@@ -51,6 +58,14 @@ that sign-in is not set up.
 - `src/components/SyncedPlayer.tsx` plays the room track with the YouTube
   player and seeks to the shared position when it drifts by more than 2 seconds.
 - `src/components/RoomPanel.tsx` is the compact bottom dock with the shared video, queue and room code.
+
+The database rules allow signed-in users to read the `rooms` list and index it
+by `createdAt` for this lookup. Deploy `database.rules.json` when you change the
+rules:
+
+```sh
+firebase deploy --only database --project miguelhub-app
+```
 
 Room data lives in `rooms/<CODE>`:
 
