@@ -80,6 +80,7 @@ const VALID_CATEGORIES = [
   'patriot-warriors',
   'phonk',
   'slowed',
+  'czech-paygorn',
 ];
 
 // Comedy and parody tracks are allowed; slurs, neo-Nazi slogans and hate speech are not.

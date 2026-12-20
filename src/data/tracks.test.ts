@@ -20,7 +20,7 @@ describe('real video catalog', () => {
   });
 
   it('has real videos in every folder', () => {
-    expect(FOLDERS.length).toBe(14);
+    expect(FOLDERS.length).toBe(15);
     const counts = new Map<string, number>();
     for (const track of REAL_TRACKS) {
       counts.set(track.category, (counts.get(track.category) ?? 0) + 1);

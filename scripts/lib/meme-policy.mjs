@@ -23,6 +23,7 @@ export const INTRINSIC_MEME_FOLDERS = new Set([
   'rap-battles',
   'hava-netanyahu',
   'patriot-warriors',
+  'czech-paygorn',
 ]);
 
 /**

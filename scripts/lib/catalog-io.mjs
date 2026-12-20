@@ -120,7 +120,7 @@ export function renderCatalog(header, tracks, chunkSize = 1000) {
     )
     .join('\n\n');
   const spread = names.map((name) => `...${name}`).join(', ');
-  const trailer = `export const TRACKS: Track[] = [${spread}];\n`;
+  const trailer = `export const REAL_TRACKS: Track[] = [${spread}];\n\n/** Legacy alias for code that still imports TRACKS. */\nexport const TRACKS = REAL_TRACKS;\n`;
   return `${header}${body}\n\n${trailer}`;
 }
 
