@@ -1,6 +1,6 @@
 use rust_embed::RustEmbed;
 use std::io::Error as IoError;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
@@ -54,55 +54,22 @@ impl Drop for ServerHandle {
     }
 }
 
-/// Preferred loopback port. A stable origin lets the desktop webview keep its
-/// local storage (favorites, room code, Firebase session) across launches.
-/// If another process owns the port, fall back to an ephemeral one.
-const PREFERRED_PORT: u16 = 47_821;
-
-/// True when another Miguel Hub Desktop instance already listens on the
-/// preferred port. A second launch then exits instead of moving to a new
-/// origin, which would lose the saved login and local data.
-pub fn running_instance() -> bool {
-    use std::net::{SocketAddr, TcpStream};
-    use std::time::Duration;
-
-    let addr = SocketAddr::from(([127, 0, 0, 1], PREFERRED_PORT));
-    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(300)) else {
-        return false;
-    };
-    let _ = stream.set_read_timeout(Some(Duration::from_millis(800)));
-    let _ = stream.set_write_timeout(Some(Duration::from_millis(800)));
-    let request = format!(
-        "GET /__miguelhub_ping HTTP/1.1\r\nHost: 127.0.0.1:{PREFERRED_PORT}\r\nConnection: close\r\n\r\n"
-    );
-    if std::io::Write::write_all(&mut stream, request.as_bytes()).is_err() {
-        return false;
-    }
-    let mut response = String::new();
-    let _ = std::io::Read::read_to_string(&mut stream, &mut response);
-    // Older builds answer the ping path with the app's SPA page, so accept both.
-    response.contains("miguelhub-instance") || response.contains("Miguel Hub")
-}
-
-/// Serves the embedded web bundle on a `127.0.0.1` port.
+/// Serves the embedded web bundle on an ephemeral `127.0.0.1` port.
 pub fn start() -> Result<ServerHandle, Box<dyn std::error::Error + Send + Sync>> {
-    let server =
-        Server::http(("127.0.0.1", PREFERRED_PORT)).or_else(|_| Server::http(("127.0.0.1", 0)))?;
+    let server = Server::http(("127.0.0.1", 0))?;
     let addr = server
         .server_addr()
         .to_ip()
         .ok_or_else(|| IoError::other("asset server did not bind to an IP address"))?;
     let url = format!("http://{addr}/");
     let server = Arc::new(server);
-    let auth_payload: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
 
     let loop_server = Arc::clone(&server);
-    let loop_auth_payload = Arc::clone(&auth_payload);
     let thread = thread::Builder::new()
         .name("miguelhub-assets".to_owned())
         .spawn(move || {
             for request in loop_server.incoming_requests() {
-                handle_request(request, &loop_auth_payload);
+                handle_request(request);
             }
         })?;
 
@@ -121,7 +88,7 @@ enum Route {
     NotFound,
 }
 
-fn handle_request(request: Request, auth_payload: &Arc<Mutex<Option<String>>>) {
+fn handle_request(request: Request) {
     let method = request.method().clone();
 
     if method != Method::Get && method != Method::Head {
@@ -133,28 +100,8 @@ fn handle_request(request: Request, auth_payload: &Arc<Mutex<Option<String>>>) {
         return;
     }
 
-    let raw_url = request.url().to_owned();
-    let path = raw_url.split(['?', '#']).next().unwrap_or("/");
+    let route = route_for(request.url());
     let is_head = method == Method::Head;
-
-    if path == "/__desktop_auth" || path == "/__desktop_auth_result" {
-        handle_desktop_auth(request, &raw_url, path, is_head, auth_payload);
-        return;
-    }
-
-    if path == "/__miguelhub_ping" {
-        let _ = respond(
-            request,
-            200,
-            "text/plain; charset=utf-8",
-            Some("no-store"),
-            b"miguelhub-instance".to_vec(),
-            is_head,
-        );
-        return;
-    }
-
-    let route = route_for(&raw_url);
 
     match route {
         Route::Asset(relative_path) => serve_asset(request, &relative_path, is_head),
@@ -180,93 +127,6 @@ fn handle_request(request: Request, auth_payload: &Arc<Mutex<Option<String>>>) {
             );
         }
     }
-}
-
-/// Desktop Google sign-in handoff. The system browser returns the Google
-/// credential to this loopback-only endpoint and the webview polls for it.
-fn handle_desktop_auth(
-    request: Request,
-    raw_url: &str,
-    path: &str,
-    is_head: bool,
-    auth_payload: &Arc<Mutex<Option<String>>>,
-) {
-    if path == "/__desktop_auth_result" {
-        let payload = auth_payload
-            .lock()
-            .ok()
-            .and_then(|mut slot| slot.take())
-            .unwrap_or_else(|| "null".to_owned());
-        let _ = respond(
-            request,
-            200,
-            "application/json; charset=utf-8",
-            Some("no-store"),
-            payload.into_bytes(),
-            is_head,
-        );
-        return;
-    }
-
-    let payload = query_param(raw_url, "payload")
-        .filter(|value| value.len() <= 16_384 && value.trim_start().starts_with('{'));
-    let Some(payload) = payload else {
-        let _ = respond(
-            request,
-            400,
-            "text/plain; charset=utf-8",
-            Some("no-store"),
-            b"Missing sign-in payload".to_vec(),
-            is_head,
-        );
-        return;
-    };
-
-    if let Ok(mut slot) = auth_payload.lock() {
-        *slot = Some(payload);
-    }
-
-    const PAGE: &str = r#"<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Miguel Hub sign-in complete</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0c0c0e; color: #f4f4f5; font: 16px/1.5 system-ui, sans-serif; }
-  main { max-width: 420px; padding: 28px; text-align: center; }
-  h1 { font-size: 22px; margin: 0 0 10px; }
-  p { margin: 0; color: #a1a1aa; }
-</style>
-</head>
-<body>
-<main>
-  <h1>You're signed in</h1>
-  <p>You can close this tab and return to Miguel Hub Desktop.</p>
-</main>
-</body>
-</html>
-"#;
-
-    let _ = respond(
-        request,
-        200,
-        "text/html; charset=utf-8",
-        Some("no-store"),
-        PAGE.as_bytes().to_vec(),
-        is_head,
-    );
-}
-
-fn query_param(raw_url: &str, key: &str) -> Option<String> {
-    let query = raw_url.split_once('?')?.1.split('#').next()?;
-    for pair in query.split('&') {
-        let (name, value) = pair.split_once('=')?;
-        if name == key {
-            return percent_decode(value);
-        }
-    }
-    None
 }
 
 fn serve_asset(request: Request, relative_path: &str, is_head: bool) {
@@ -503,45 +363,6 @@ mod tests {
         let (status, head, _) = request(port, "POST", "/");
         assert_eq!(status, 405);
         assert!(head.contains("allow: get, head"));
-    }
-
-    #[test]
-    fn hands_desktop_auth_payload_to_the_webview_once() {
-        let handle = start().expect("start asset server");
-        let port = handle.port();
-
-        let (status, head, body) = request(
-            port,
-            "GET",
-            "/__desktop_auth?payload=%7B%22idToken%22%3A%22abc%22%7D",
-        );
-        assert_eq!(status, 200);
-        assert!(head.contains("text/html"));
-        assert!(String::from_utf8_lossy(&body).contains("signed in"));
-
-        let (status, head, body) = request(port, "GET", "/__desktop_auth_result");
-        assert_eq!(status, 200);
-        assert!(head.contains("application/json"));
-        assert_eq!(String::from_utf8_lossy(&body), "{\"idToken\":\"abc\"}");
-
-        let (status, _, body) = request(port, "GET", "/__desktop_auth_result");
-        assert_eq!(status, 200);
-        assert_eq!(String::from_utf8_lossy(&body), "null");
-
-        let (status, _, _) = request(port, "GET", "/__desktop_auth");
-        assert_eq!(status, 400);
-    }
-
-    #[test]
-    fn responds_to_instance_ping() {
-        let handle = start().expect("start asset server");
-        let port = handle.port();
-        let (status, _, body) = request(port, "GET", "/__miguelhub_ping");
-        assert_eq!(status, 200);
-        assert_eq!(String::from_utf8_lossy(&body), "miguelhub-instance");
-        if port == PREFERRED_PORT {
-            assert!(running_instance());
-        }
     }
 
     #[test]

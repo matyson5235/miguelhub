@@ -2,6 +2,19 @@
 
 _Last updated: 2026-12-20_
 
+## Rollback (2026-12-20, latest)
+
+- App code rolled back to pre-desktop-1.0.1 (commit 9271161), keeping the newer
+  video catalog additions. Version is 1.0.0 again; 1.0.1 and 1.0.2 release work
+  is reverted.
+- Guest / anonymous sign-in is removed from the app, docs and tests. Firebase
+  Authentication has Anonymous provider disabled and all 16 anonymous accounts
+  were deleted (2 Google accounts remain).
+- Desktop window opens top-right on the rightmost monitor (24px margin). On
+  Linux under Wayland the app uses XWayland so window placement works.
+- Database rules reverted to `database.rules.json` at commit 9271161 and
+  redeployed.
+
 ## Project context
 
 - Repo: `https://github.com/matyson5235/miguelhub` (public), branch `main`.

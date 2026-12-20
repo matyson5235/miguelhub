@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   get,
-  limitToLast,
   onDisconnect,
   onValue,
-  orderByChild,
   push,
-  query,
   ref,
   remove,
   serverTimestamp,
@@ -48,14 +45,12 @@ function toItem(track: Track, user: User): RoomItem {
     artist: track.artist,
     youtubeId: track.youtubeId,
     addedBy: user.uid,
-    addedByName: user.displayName || 'Guest',
+    addedByName: user.displayName || 'User',
     addedAt: Date.now(),
   };
 }
 
 const STORAGE_KEY = 'miguelhub.roomCode';
-/** Room the app joins by default when it exists. */
-const PREFERRED_ROOM = 'JBKGH';
 
 export function useRoom(user: User | null = null): RoomApi {
   const [code, setCode] = useState<string | null>(null);
@@ -133,7 +128,7 @@ export function useRoom(user: User | null = null): RoomApi {
         loop: false,
       });
       await set(ref(db, `rooms/${newCode}/members/${user.uid}`), {
-        name: user.displayName || 'Guest',
+        name: user.displayName || 'User',
         joinedAt: Date.now(),
       });
       onDisconnect(ref(db, `rooms/${newCode}/members/${user.uid}`)).remove();
@@ -164,7 +159,7 @@ export function useRoom(user: User | null = null): RoomApi {
         return;
       }
       await set(ref(db, `rooms/${nextCode}/members/${user.uid}`), {
-        name: user.displayName || 'Guest',
+        name: user.displayName || 'User',
         joinedAt: Date.now(),
       });
       onDisconnect(ref(db, `rooms/${nextCode}/members/${user.uid}`)).remove();
@@ -284,49 +279,20 @@ export function useRoom(user: User | null = null): RoomApi {
     }
     if (restoredRef.current) return;
     restoredRef.current = true;
-
-    const autoJoin = async () => {
-      let target: string | null = null;
-      if (db) {
-        try {
-          const preferred = await get(ref(db, `rooms/${PREFERRED_ROOM}`));
-          if (preferred.exists()) target = PREFERRED_ROOM;
-        } catch {
-          target = null;
-        }
-        if (!target) {
-          try {
-            const snapshot = await get(
-              query(ref(db, 'rooms'), orderByChild('createdAt'), limitToLast(1)),
-            );
-            const value = snapshot.val() as Record<string, unknown> | null;
-            const keys = value ? Object.keys(value) : [];
-            if (keys.length) target = keys[keys.length - 1];
-          } catch {
-            // The latest-room lookup needs the deployed database rules; fall back
-            // to the last room saved on this device.
-            target = null;
-          }
-        }
-      }
-      if (!target) {
-        try {
-          target = localStorage.getItem(STORAGE_KEY);
-        } catch {
-          target = null;
-        }
-      }
-      if (target) await joinRoom(target, user);
-    };
-
-    void autoJoin();
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
+    if (saved) void joinRoom(saved, user);
   }, [user, joinRoom]);
 
   const members = useMemo(
     () =>
       Object.entries(room?.members ?? {}).map(([uid, member]) => ({
         uid,
-        name: member?.name || 'Guest',
+        name: member?.name || 'User',
       })),
     [room],
   );

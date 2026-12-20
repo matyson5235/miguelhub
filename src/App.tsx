@@ -346,7 +346,7 @@ export default function App() {
   const displayName =
     profileApi.profile?.displayName ??
     auth.user?.displayName ??
-    (auth.user?.isAnonymous ? 'Guest' : 'Account');
+    'Account';
   const avatarHue = profileApi.profile?.avatarHue ?? 0;
 
   return (
@@ -404,7 +404,7 @@ export default function App() {
                   onClick={() => void auth.signIn()}
                   style={{ touchAction: 'manipulation' }}
                 >
-                  {auth.desktop ? 'Sign in with Google' : 'Sign in'}
+                  Sign in
                 </button>
               ))}
             <button

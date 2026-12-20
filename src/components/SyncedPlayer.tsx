@@ -103,13 +103,7 @@ export function SyncedPlayer({ room, now, onPause, onResume, onEnded }: SyncedPl
       const player = new window.YT.Player(hostRef.current, {
         width: '100%',
         height: '100%',
-        playerVars: {
-          rel: 0,
-          playsinline: 1,
-          controls: 1,
-          enablejsapi: 1,
-          origin: window.location.origin,
-        },
+        playerVars: { rel: 0, playsinline: 1, controls: 1 },
         events: {
           onStateChange: (event: { data: number }) => {
             const paused = roomRef.current?.paused ?? false;

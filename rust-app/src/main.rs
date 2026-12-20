@@ -13,12 +13,12 @@ use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalPosition, LogicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoop},
     window::{Icon, WindowBuilder},
 };
-use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, WebViewBuilder};
 
 type AppResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -77,141 +77,14 @@ fn main() {
         let mut message = format!("{APP_NAME}: {error}");
         let text = message.to_ascii_lowercase();
         if text.contains("webview2") {
-            #[cfg(target_os = "windows")]
-            {
-                if let Some(folder) = find_webview2_runtime() {
-                    message.push_str(&format!(
-                        "\n\nA WebView2 Runtime was found at {}, but it could not start. Re-run the Miguel Hub installer to repair the app, or install the latest Microsoft Edge WebView2 Runtime.",
-                        folder.display()
-                    ));
-                } else {
-                    message.push_str(
-                        "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
-                    );
-                }
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                message.push_str(
-                    "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
-                );
-            }
+            message.push_str(
+                "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
+            );
         }
         eprintln!("{message}");
         #[cfg(target_os = "windows")]
         show_windows_error(&message);
         std::process::exit(1);
-    }
-}
-
-/// Locate an installed Microsoft Edge WebView2 Runtime so the app can point
-/// the loader at it directly. This also works for per-user installs that older
-/// registry-only checks can miss.
-#[cfg(target_os = "windows")]
-fn find_webview2_runtime() -> Option<PathBuf> {
-    let mut roots: Vec<PathBuf> = Vec::new();
-    if let Some(existing) = env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER") {
-        let path = PathBuf::from(existing);
-        if path.join("msedgewebview2.exe").is_file() {
-            return Some(path);
-        }
-    }
-    if let Some(local) = env::var_os("LOCALAPPDATA") {
-        roots.push(
-            PathBuf::from(local)
-                .join("Microsoft")
-                .join("EdgeWebView")
-                .join("Application"),
-        );
-    }
-    for key in [
-        "ProgramFiles(x86)",
-        "ProgramFiles",
-        "PROGRAMFILES(X86)",
-        "PROGRAMFILES",
-    ] {
-        if let Some(base) = env::var_os(key) {
-            let root = PathBuf::from(base)
-                .join("Microsoft")
-                .join("EdgeWebView")
-                .join("Application");
-            if !roots.iter().any(|candidate| candidate == &root) {
-                roots.push(root);
-            }
-        }
-    }
-
-    let mut best: Option<(Vec<u64>, PathBuf)> = None;
-    for root in roots {
-        let Ok(entries) = fs::read_dir(&root) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if !path.join("msedgewebview2.exe").is_file() {
-                continue;
-            }
-            let version: Vec<u64> = entry
-                .file_name()
-                .to_string_lossy()
-                .split('.')
-                .map_while(|part| part.parse::<u64>().ok())
-                .collect();
-            if best.as_ref().is_none_or(|(current, _)| version > *current) {
-                best = Some((version, path));
-            }
-        }
-    }
-    best.map(|(_, path)| path)
-}
-
-#[cfg(target_os = "windows")]
-fn run_webview2_bootstrapper(path: &Path) -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-
-    let status = std::process::Command::new(path)
-        .args(["/silent", "/install"])
-        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-        .status()
-        .map_err(|error| format!("could not run {}: {error}", path.display()))?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!(
-            "WebView2 bootstrapper exited with {}",
-            status.code().unwrap_or(-1)
-        ))
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn prepare_windows_webview2() {
-    if let Some(folder) = find_webview2_runtime() {
-        env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", folder);
-        return;
-    }
-
-    // Fall back to the bootstrapper installed next to the executable and
-    // install the Evergreen runtime per-user, then retry detection.
-    let Some(exe_dir) = env::current_exe()
-        .ok()
-        .and_then(|path| path.parent().map(Path::to_path_buf))
-    else {
-        return;
-    };
-    for name in [
-        "MicrosoftEdgeWebview2Setup.exe",
-        "MicrosoftEdgeWebView2Setup.exe",
-    ] {
-        let bootstrapper = exe_dir.join(name);
-        if !bootstrapper.is_file() {
-            continue;
-        }
-        let _ = run_webview2_bootstrapper(&bootstrapper);
-        if let Some(folder) = find_webview2_runtime() {
-            env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", folder);
-            return;
-        }
     }
 }
 
@@ -273,44 +146,7 @@ fn run() -> AppResult<()> {
         return smoke_test_assets();
     }
 
-    // One window per user. A second launch exits so the saved login and local
-    // data stay on the stable loopback origin instead of moving to a new port.
-    let has_dev_url = env::var("MIGUELHUB_DEV_URL")
-        .ok()
-        .is_some_and(|value| !value.trim().is_empty());
-    if !has_dev_url && server::running_instance() {
-        return Ok(());
-    }
-
-    #[cfg(target_os = "windows")]
-    prepare_windows_webview2();
-
     run_gui()
-}
-
-/// Persistent webview profile folder so login, favorites and local data survive
-/// every restart on all three platforms.
-fn webview_data_dir() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("MiguelHub"))
-    }
-    #[cfg(target_os = "macos")]
-    {
-        env::var_os("HOME").map(|home| {
-            PathBuf::from(home)
-                .join("Library")
-                .join("Application Support")
-                .join("MiguelHub")
-        })
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let base = env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| {
-            env::var_os("HOME").map(|home| PathBuf::from(home).join(".local").join("share"))
-        });
-        base.map(|dir| dir.join("miguelhub-desktop"))
-    }
 }
 
 fn run_gui() -> AppResult<()> {
@@ -319,6 +155,16 @@ fn run_gui() -> AppResult<()> {
     #[cfg(target_os = "linux")]
     if env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
+    // Wayland does not let apps place their own windows. Use XWayland when it
+    // is available so the window still opens in the right corner.
+    #[cfg(target_os = "linux")]
+    if env::var_os("GDK_BACKEND").is_none()
+        && env::var_os("DISPLAY").is_some()
+        && env::var_os("WAYLAND_DISPLAY").is_some()
+    {
+        env::set_var("GDK_BACKEND", "x11");
     }
 
     let dev_url = env::var("MIGUELHUB_DEV_URL")
@@ -350,26 +196,37 @@ fn run_gui() -> AppResult<()> {
     #[cfg(not(target_os = "macos"))]
     let event_loop = EventLoop::new();
 
-    let window = WindowBuilder::new()
+    let mut window_builder = WindowBuilder::new()
         .with_title(APP_NAME)
         .with_inner_size(LogicalSize::new(
             DEFAULT_WINDOW_WIDTH,
             DEFAULT_WINDOW_HEIGHT,
         ))
         .with_min_inner_size(LogicalSize::new(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT))
-        .with_window_icon(load_window_icon())
-        .build(&event_loop)?;
+        .with_window_icon(load_window_icon());
+
+    // Open in the top-right corner of the rightmost monitor.
+    let monitor = event_loop
+        .available_monitors()
+        .max_by_key(|monitor| monitor.position().x)
+        .or_else(|| event_loop.primary_monitor());
+    if let Some(monitor) = monitor {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let origin = monitor.position();
+        let margin = 24.0;
+        let x = origin.x as f64 / scale + size.width as f64 / scale - DEFAULT_WINDOW_WIDTH - margin;
+        let y = origin.y as f64 / scale + margin;
+        window_builder = window_builder.with_position(LogicalPosition::new(x.max(0.0), y.max(0.0)));
+    }
+
+    let window = window_builder.build(&event_loop)?;
 
     let navigation_origin = app_origin.clone();
     let popup_origin = app_origin;
     let debug_diagnostics = env::var_os("MIGUELHUB_DESKTOP_DEBUG").is_some();
 
-    let data_dir = webview_data_dir();
-    if let Some(dir) = &data_dir {
-        let _ = fs::create_dir_all(dir);
-    }
-    let mut web_context = WebContext::new(data_dir);
-    let mut webview_builder = WebViewBuilder::new_with_web_context(&mut web_context)
+    let mut webview_builder = WebViewBuilder::new()
         .with_url(&start_url)
         .with_background_color((12, 12, 14, 255))
         .with_clipboard(true)
@@ -377,10 +234,7 @@ fn run_gui() -> AppResult<()> {
         .with_initialization_script("window.__MIGUELHUB_DESKTOP__ = true;")
         .with_devtools(cfg!(debug_assertions) || debug_diagnostics)
         .with_navigation_handler(move |url| {
-            // Keep Firebase auth pages inside the webview; sending them to the
-            // system browser only shows a blank Firebase site.
-            if is_app_url(&url, &navigation_origin) || is_media_embed_url(&url) || is_auth_url(&url)
-            {
+            if is_app_url(&url, &navigation_origin) || is_media_embed_url(&url) {
                 true
             } else {
                 open_external(&url);
@@ -388,7 +242,7 @@ fn run_gui() -> AppResult<()> {
             }
         })
         .with_new_window_req_handler(move |url, _features| {
-            if is_app_url(&url, &popup_origin) || is_auth_url(&url) {
+            if is_app_url(&url, &popup_origin) {
                 NewWindowResponse::Allow
             } else {
                 open_external(&url);
@@ -495,31 +349,6 @@ fn is_app_url(candidate: &str, origin: &str) -> bool {
     };
 
     rest.is_empty() || rest.starts_with(['/', '?', '#'])
-}
-
-/// Firebase Auth and Google sign-in endpoints stay inside the app webview.
-fn is_auth_url(candidate: &str) -> bool {
-    let lower = candidate.to_ascii_lowercase();
-    let Some((scheme, rest)) = lower.split_once("://") else {
-        return false;
-    };
-    if scheme != "https" && scheme != "http" {
-        return false;
-    }
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
-    let authority = authority.rsplit('@').next().unwrap_or(authority);
-    let host = authority.split(':').next().unwrap_or(authority);
-    [
-        "firebaseapp.com",
-        "firebase.com",
-        "accounts.google.com",
-        "google.com",
-        "googleusercontent.com",
-        "gstatic.com",
-        "apis.google.com",
-    ]
-    .iter()
-    .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
 fn is_media_embed_url(candidate: &str) -> bool {

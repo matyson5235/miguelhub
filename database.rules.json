@@ -1,8 +1,6 @@
 {
   "rules": {
     "rooms": {
-      ".read": "auth != null",
-      ".indexOn": ["createdAt"],
       "$room": {
         ".read": "auth != null",
         ".write": "auth != null"

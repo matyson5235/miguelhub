@@ -4,18 +4,9 @@ Listen to the same track with another person. One person creates a room, the
 other joins with the room code. Both can add tracks to the shared queue and both
 can play, pause and skip.
 
-On the website you can sign in with Google (with a redirect fallback when a
-browser blocks the popup) or continue as a guest. In the desktop app, **Sign in
-with Google** opens the sign-in bridge page in your normal browser, then hands
-the session back to the app; **Continue as guest** still works too. The desktop
-app keeps the session on disk and restores it at every launch, so you stay
-signed in across restarts. Rooms use the Firebase Realtime Database, so no server
-is needed: the site stays a static Vercel deploy.
-
-When you sign in, the app joins room `JBKGH` automatically when that room
-exists. Otherwise it looks up the newest room (by `createdAt`). If that lookup
-fails, it tries the last room saved on this device. After you leave a room in the same session, the app does not join it
-again.
+Sign in with Google to listen together. Guest and anonymous accounts are not
+used. Rooms use the Firebase Realtime Database, so no server is needed: the site
+stays a static Vercel deploy.
 
 ## What you must set up once
 
@@ -24,7 +15,7 @@ with the Firebase CLI and keeps the steps in one list.
 
 1. Go to <https://console.firebase.google.com> and create a project.
 2. In the project, open **Build → Authentication → Sign-in method** and turn on
-   **Google** and **Anonymous**. Add your support email when Firebase asks for it.
+   **Google** only. Add your support email when Firebase asks for it.
 3. Open **Build → Realtime Database → Create Database**. Pick a region. Copy the
    database URL (it looks like `https://your-project-default-rtdb.firebaseio.com`).
 4. Open the **Rules** tab of the database, paste the content of
@@ -52,20 +43,12 @@ that sign-in is not set up.
 
 - `src/lib/firebase.ts` reads the environment values, or fetches the runtime
   config from the website in the desktop app, and starts Firebase.
-- `src/auth/useAuth.ts` signs in with Google (or as a guest) and keeps the session.
+- `src/auth/useAuth.ts` signs in with Google and keeps the session.
 - `src/rooms/useRoom.ts` creates and joins rooms, keeps the shared queue, and
   tracks who started which track and when.
 - `src/components/SyncedPlayer.tsx` plays the room track with the YouTube
   player and seeks to the shared position when it drifts by more than 2 seconds.
-- `src/components/RoomPanel.tsx` is the compact bottom dock with the shared video, queue and room code.
-
-The database rules allow signed-in users to read the `rooms` list and index it
-by `createdAt` for this lookup. Deploy `database.rules.json` when you change the
-rules:
-
-```sh
-firebase deploy --only database --project miguelhub-app
-```
+- `src/components/RoomPanel.tsx` is the panel on the right.
 
 Room data lives in `rooms/<CODE>`:
 
@@ -79,4 +62,4 @@ queue/<key>: tracks waiting to play
 members/<uid>: name and join time
 ```
 
-The host leaving deletes the room. A guest leaving only removes their name.
+The host leaving deletes the room. Another listener leaving only removes their name.
