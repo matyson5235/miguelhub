@@ -132,7 +132,7 @@ Rules:
   this stays well under 1 MB gzipped; load it lazily with the folder.
 - **Rendering.** Keep the current 48-at-a-time pagination, then add windowing
   (`@tanstack/react-virtual` or an equivalent) if a single folder exceeds ~1,000 rows.
-- **Compatibility.** Rooms, favorites, and the synthetic 360-variant deck keep their current ids;
+- **Compatibility.** Rooms and favorites keep their current ids;
   catalog shards only feed the real-track grid.
 - **Build step.** `scripts/build-catalog-index.mjs` validates shards, recomputes counts, and writes
   `index.json`; deploy fails on duplicate ids, duplicate videos, or policy failures.
@@ -301,7 +301,7 @@ Release criteria for 10k:
 - **100%** of sampled tracks (200 random) are meme/cringe or a version of one.
 - No hate speech or slurs in title/artist/tags.
 - Folder pages render 500 rows without dropped frames; search stays under 50 ms.
-- Favorites, rooms, and the synthetic deck still work.
+- Favorites and rooms still work.
 
 Weekly ops:
 

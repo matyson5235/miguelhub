@@ -16,18 +16,18 @@ Edit creators (TikTok, Instagram Reels, YouTube Shorts) and heavy-bass listeners
 
 ## Product Purpose
 
-Provide one fast, mobile-friendly vault of 1,473 real YouTube meme tracks plus 100,000 clearly-labelled fictional synthetic meme tracks. Visitors search, filter by folder or format, sort, favorite, and play tracks in a persistent single-player dock. Signed-in users can customize their profile (display name, username, bio, avatar color) and use Play Together rooms.
+Provide one fast, mobile-friendly vault of 23,000+ real YouTube meme, brainrot, funk and mashup videos across 14 folders. Visitors search, filter by folder or format, sort, favorite, and play tracks in a persistent single-player dock. Signed-in users can customize their profile (display name, username, bio, avatar color) and use Play Together rooms.
 
 ## Positioning
 
-A single playable vault that mixes a curated real YouTube catalog (with view counts) and a large synthetic meme catalog. A source toggle separates real videos from synthetic entries, and the default sort shows the most viewed real videos first. Mobile-first: lazy virtual catalog, one player at a time, large touch targets, and safe-area padding.
+A single playable vault of real YouTube videos with view counts, organized into 14 folders under 5 collections. The default sort shows the most viewed videos first. Mobile-first: one player at a time, large touch targets, and safe-area padding.
 
 ## Capabilities and Constraints
 
-- Catalog: 1,473 real tracks + 100,000 synthetic meme tracks generated on demand from compact descriptors (no eager object build).
+- Catalog: 23,000+ real YouTube videos stored in `src/data/tracks.ts`. No synthetic entries.
 - Folders and collections are curated overlays; counts always match the grid.
 - Search, folder, sub-format, source, view mode and sort state live in the URL (`?folder=...&q=...&sort=...`).
-- Persistent player dock: one YouTube embed (or procedural synthetic preview) at a time, with prev/next, up-next, expand, and keyboard shortcuts (`/` search, `Space` play/pause, `Alt+←/→` prev/next).
+- Persistent player dock: one YouTube embed at a time, with prev/next, up-next, expand, and keyboard shortcuts (`/` search, `Space` play/pause, `Alt+←/→` prev/next).
 - Account customization: display name, unique username/handle, bio and avatar hue, validated client-side and stored in Firebase Realtime Database (`users/$uid/profile`, `usernames/$username`).
 - Favorites stored in `CrateStorage` locally and mirrored per-item to Firebase when signed in.
 - Play Together rooms use Firebase Auth + Realtime Database.
@@ -42,11 +42,10 @@ A single playable vault that mixes a curated real YouTube catalog (with view cou
 ## Evidence on Hand
 
 - Confirmed user brief, domain glossary (`GLOSSARY.md`), and architectural decision records (`docs/adr/`).
-- Real catalog entries reference public YouTube videos; synthetic entries have no external video and use a deterministic in-browser preview.
+- All catalog entries reference public YouTube videos.
 
 ## Product Principles
 
 - Instant playability: one click from landing to sound.
-- Real content is never buried: most-viewed real videos come first by default, and a source toggle filters synthetic entries.
-- The synthetic catalog must stay cheap on phones: generate only what is rendered.
+- Most-viewed real videos come first by default.
 - Accessibility: focus-trapped dialogs, skip link, live "now playing" announcements, keyboard shortcuts, reduced-motion respect.

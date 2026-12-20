@@ -33,8 +33,7 @@ rather than stored in git or git-lfs.
 
 ## Catalog
 
-The web vault ships 1,473 real YouTube tracks plus 100,000 fictional synthetic meme tracks (Neck Hurt, Miguel Funk, Misery and close
-variants) plus a dedicated **Misery × Neck Hurt** crate (starting with z7's
+The web vault ships 23,000+ real YouTube videos across 14 folders, with a dedicated **Misery × Neck Hurt** crate (starting with z7's
 `MISERY + (SLOWED) NECK HURT REMIX`). The crate is an overlay:
 tracks stay in their original genre folder and also surface in `src/data/curated-folders.ts`, so no
 video is listed twice.

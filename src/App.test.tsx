@@ -4,10 +4,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { REAL_TRACKS } from './data/tracks';
 import { TRACK_VIEWS } from './data/track-views';
-import {
-  GENERATED_TRACK_COUNT,
-  syntheticTrackAt,
-} from './data/generated-meme-tracks';
 
 const mostViewedRealTrack = [...REAL_TRACKS].sort(
   (a, b) => (TRACK_VIEWS.get(b.youtubeId) ?? -1) - (TRACK_VIEWS.get(a.youtubeId) ?? -1),
@@ -19,11 +15,6 @@ describe('App', () => {
     window.localStorage.clear();
   });
 
-  it('ships at least 100,000 fictional meme tracks', () => {
-    expect(GENERATED_TRACK_COUNT).toBeGreaterThanOrEqual(100_000);
-    expect(syntheticTrackAt(0).synthetic).toBe(true);
-  });
-
   it('renders the site header', () => {
     render(<App />);
     expect(screen.getAllByText(/MIGUEL/i).length).toBeGreaterThan(0);
@@ -31,7 +22,16 @@ describe('App', () => {
 
   it('renders track cards', () => {
     render(<App />);
-    expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('track-card').length).toBeGreaterThan(0);
+  });
+
+  it('shows every real video and no synthetic source toggle', () => {
+    render(<App />);
+    const shown = Number(
+      (screen.getByTestId('result-count').textContent ?? '').replace(/\D/g, ''),
+    );
+    expect(shown).toBe(REAL_TRACKS.length);
+    expect(screen.queryByRole('group', { name: 'Filter by source' })).toBeNull();
   });
 
   it('opens privacy policy from the footer', async () => {
@@ -46,7 +46,9 @@ describe('App', () => {
     render(<App />);
     const folderNav = () => within(screen.getByRole('navigation', { name: 'Filter by folder' }));
     expect(folderNav().getByRole('button', { name: /Misery & Pupsies/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /Diddy's Car & Blud/i })).toBeTruthy();
     expect(folderNav().getByRole('button', { name: /^Neck Hurt/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /Phonk & Hardtekk/i })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /^Funk & Montagem/i }));
 
@@ -68,16 +70,6 @@ describe('App', () => {
     expect(after).toBeLessThan(before);
   });
 
-  it('can scope results to real YouTube videos only', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Source: Videos' }));
-    const count = Number(
-      (screen.getByTestId('result-count').textContent ?? '').replace(/\D/g, ''),
-    );
-    expect(count).toBe(REAL_TRACKS.length);
-  });
-
   it('opens the dedicated Misery × Neck Hurt folder with 100+ tracks', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -92,7 +84,7 @@ describe('App', () => {
     expect(count).toBe(claimed);
   });
 
-  it('does not repeat curated tracks under their source folders in folders view', async () => {
+  it('shows folder sections for the real folders in folders view', async () => {
     const user = userEvent.setup();
     render(<App />);
     const viewToggle = within(screen.getByRole('group', { name: 'View mode' }));
@@ -102,6 +94,8 @@ describe('App', () => {
     const labels = sections.map((section) => section.getAttribute('aria-label'));
     expect(labels).not.toContain('Misery × Neck Hurt');
     expect(labels).toContain('Misery & Pupsies');
+    expect(labels).toContain("Diddy's Car & Blud");
+    expect(labels).toContain('Phonk & Hardtekk');
   });
 
   it('keeps the collection pill count in sync with the grid', async () => {
@@ -143,7 +137,7 @@ describe('App', () => {
     expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 
-  it('sorts by most viewed by default so real videos show first', () => {
+  it('sorts by most viewed by default', () => {
     render(<App />);
 
     expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'views-desc');
@@ -155,7 +149,7 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('puts real videos first when sorting by created order', async () => {
+  it('sorts by created order when chosen', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -180,7 +174,7 @@ describe('App', () => {
   });
 
   it('restores filters from the URL query string', () => {
-    window.history.pushState({}, '', '/?q=misery&source=videos');
+    window.history.pushState({}, '', '/?q=misery&folder=misery');
     render(<App />);
     expect(screen.getByLabelText('Search tracks')).toHaveProperty('value', 'misery');
     expect(screen.getByRole('button', { name: 'Remove filter “misery”' })).toBeTruthy();

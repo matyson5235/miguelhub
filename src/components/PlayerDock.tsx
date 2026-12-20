@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Track } from '../data/tracks';
 import { resolveRef, viewsOf, type TrackRef } from '../catalog/catalog';
 
@@ -16,71 +16,8 @@ interface PlayerDockProps {
   onClose: () => void;
 }
 
-/** Lightweight deterministic Web Audio preview for fictional synthetic tracks. */
-function useSyntheticPreview(seed: number, playing: boolean): void {
-  useEffect(() => {
-    if (!playing || typeof window === 'undefined') return;
-    const AudioCtor =
-      window.AudioContext ??
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtor) return;
-
-    let ctx: AudioContext;
-    try {
-      ctx = new AudioCtor();
-    } catch {
-      return;
-    }
-
-    const master = ctx.createGain();
-    master.gain.value = 0.07;
-    master.connect(ctx.destination);
-
-    const notes = [0, 3, 5, 7, 10, 12, 7, 5];
-    const root = 55 * 2 ** ((seed % 12) / 12);
-    let step = 0;
-    let stopped = false;
-
-    const tick = () => {
-      if (stopped || ctx.state === 'closed') return;
-      const index = step % notes.length;
-      step += 1;
-      try {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = index === 0 || index === 4 ? 'square' : 'sawtooth';
-        osc.frequency.setValueAtTime(root * 2 ** (notes[index] / 12) * ((seed >>> 3) % 2 ? 2 : 1), ctx.currentTime);
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.85, ctx.currentTime + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.17);
-        osc.connect(gain);
-        gain.connect(master);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.18);
-      } catch {
-        // Audio can be interrupted by OS/browser policies; ignore.
-      }
-    };
-
-    void ctx.resume?.().catch(() => {});
-    tick();
-    const timer = window.setInterval(tick, 185);
-
-    return () => {
-      stopped = true;
-      window.clearInterval(timer);
-      try {
-        void ctx.close();
-      } catch {
-        // Context may already be closed.
-      }
-    };
-  }, [playing, seed]);
-}
-
 /**
- * Persistent single-player dock. Replaces the old modal-only player and the
- * 32 simultaneous Play All iframes: one YouTube embed at a time, with
+ * Persistent single-player dock. One YouTube embed at a time, with
  * prev/next, up-next, expand, and mobile safe-area padding.
  */
 export function PlayerDock({
@@ -107,15 +44,6 @@ export function PlayerDock({
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
 
-  const syntheticSeed = useMemo(() => {
-    const id = track?.id ?? '';
-    let hash = 0;
-    for (let i = 0; i < id.length; i += 1) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0;
-    return hash;
-  }, [track?.id]);
-
-  useSyntheticPreview(syntheticSeed, Boolean(track?.synthetic && playing));
-
   // YouTube embeds emit state changes to the parent window when enablejsapi=1.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -135,7 +63,7 @@ export function PlayerDock({
 
   // Keep the embed in sync with our play/pause state.
   useEffect(() => {
-    if (!track || track.synthetic) return;
+    if (!track) return;
     const frame = iframeRef.current;
     if (!frame) return;
     const timer = window.setTimeout(() => {
@@ -158,12 +86,7 @@ export function PlayerDock({
   if (!track || currentRef === undefined) return null;
 
   const views = viewsOf(track);
-  const initial = track.title.trim().charAt(0).toUpperCase();
   const embedSrc = `https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&modestbranding=1`;
-
-  const handlePause = useCallback(() => {
-    if (playing) onTogglePlay();
-  }, [onTogglePlay, playing]);
 
   return (
     <section
@@ -176,33 +99,23 @@ export function PlayerDock({
       </p>
 
       <div className="player-dock-main">
-        {track.synthetic ? (
-          <div
-            className="player-dock-art"
-            aria-hidden="true"
-            style={{ background: `hsl(${syntheticSeed % 360} 62% 32%)` }}
-          >
-            {initial}
-          </div>
-        ) : (
-          <img
-            className="player-dock-art"
-            src={`https://i.ytimg.com/vi/${track.youtubeId}/default.jpg`}
-            alt=""
-            width={48}
-            height={48}
-            loading="lazy"
-            decoding="async"
-            onError={(event) => {
-              event.currentTarget.style.visibility = 'hidden';
-            }}
-          />
-        )}
+        <img
+          className="player-dock-art"
+          src={`https://i.ytimg.com/vi/${track.youtubeId}/default.jpg`}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          decoding="async"
+          onError={(event) => {
+            event.currentTarget.style.visibility = 'hidden';
+          }}
+        />
         <div className="player-dock-meta">
           <p className="player-dock-title">{track.title}</p>
           <p className="player-dock-artist">
             {track.artist}
-            {views >= 0 ? ` · ${views.toLocaleString('en')} views` : ' · synthetic preview'}
+            {views >= 0 ? ` · ${views.toLocaleString('en')} views` : ''}
           </p>
         </div>
         <div className="player-dock-controls" role="group" aria-label="Playback controls">
@@ -257,13 +170,9 @@ export function PlayerDock({
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {expanded ? (
-                <>
-                  <polyline points="6 9 12 15 18 9" />
-                </>
+                <polyline points="6 9 12 15 18 9" />
               ) : (
-                <>
-                  <polyline points="6 15 12 9 18 15" />
-                </>
+                <polyline points="6 15 12 9 18 15" />
               )}
             </svg>
           </button>
@@ -282,30 +191,15 @@ export function PlayerDock({
       </div>
 
       <div className="player-dock-video-wrap" data-expanded={expanded ? 'true' : 'false'}>
-        {track.synthetic ? (
-          <div
-            className="player-synth-stage"
-            style={{
-              background: `linear-gradient(135deg, hsl(${syntheticSeed % 360} 60% 22%), hsl(${(syntheticSeed >>> 5) % 360} 68% 8%))`,
-            }}
-          >
-            <span className="synthetic-kicker">Synthetic meme preview</span>
-            <span className="synthetic-title">{track.title}</span>
-            <span className="synthetic-kicker">
-              {playing ? 'Playing procedural loop' : 'Paused'}
-            </span>
-          </div>
-        ) : (
-          <iframe
-            ref={iframeRef}
-            key={`${track.youtubeId}-${playToken}`}
-            src={embedSrc}
-            title={`YouTube player: ${track.title}`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        )}
+        <iframe
+          ref={iframeRef}
+          key={`${track.youtubeId}-${playToken}`}
+          src={embedSrc}
+          title={`YouTube player: ${track.title}`}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
       </div>
 
       {expanded && (
@@ -327,25 +221,20 @@ export function PlayerDock({
                 'End of queue'
               )}
             </p>
-            {!track.synthetic && (
-              <a
-                className="player-external"
-                href={`https://www.youtube.com/watch?v=${track.youtubeId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open on YouTube ↗
-              </a>
-            )}
+            <a
+              className="player-external"
+              href={`https://www.youtube.com/watch?v=${track.youtubeId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open on YouTube ↗
+            </a>
           </div>
           <p className="player-hint">
             Shortcuts: <kbd>Space</kbd> play/pause · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> prev/next
           </p>
         </div>
       )}
-      <button type="button" className="sr-only" onClick={handlePause}>
-        Pause
-      </button>
     </section>
   );
 }

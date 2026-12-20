@@ -13,7 +13,6 @@ import {
   queryCatalog,
   type CatalogResult,
   type SortMode,
-  type SourceFilter,
   type TrackRef,
 } from '../catalog/catalog';
 
@@ -23,7 +22,6 @@ export interface FilterState {
   collection: CollectionId;
   category: Category | 'all';
   subFilter: SubFilterId;
-  source: SourceFilter;
   query: string;
   sortBy: SortMode;
   viewMode: ViewMode;
@@ -43,13 +41,11 @@ const SORT_MODES = new Set<string>([
   'artist-asc',
   'shuffle',
 ]);
-const SOURCE_MODES = new Set<string>(['all', 'videos', 'synthetic']);
 
 export const DEFAULT_FILTERS: FilterState = {
   collection: 'all',
   category: 'all',
   subFilter: 'all',
-  source: 'all',
   query: '',
   sortBy: DEFAULT_SORT,
   viewMode: 'grid',
@@ -75,7 +71,6 @@ export function parseFiltersFromUrl(search: string): FilterState {
   const category = folder && folder in FOLDER_MAP ? (folder as Category) : 'all';
   const sub = pick('sub', SUBFILTER_IDS) as SubFilterId | null;
   const sort = pick('sort', SORT_MODES) as SortMode | null;
-  const source = pick('source', SOURCE_MODES) as SourceFilter | null;
   const view = pick('view', new Set(['grid', 'folders'])) as ViewMode | null;
   const seedRaw = Number(params.get('seed'));
   const shuffleSeed = Number.isFinite(seedRaw) && seedRaw > 0 ? Math.floor(seedRaw) : 1;
@@ -84,7 +79,6 @@ export function parseFiltersFromUrl(search: string): FilterState {
     collection: collection ?? 'all',
     category,
     subFilter: sub ?? 'all',
-    source: source ?? 'all',
     query: params.get('q') ?? '',
     sortBy: sort ?? DEFAULT_SORT,
     viewMode: view ?? 'grid',
@@ -104,7 +98,6 @@ function writeFiltersToUrl(state: FilterState): void {
   setOrDelete('collection', state.collection, DEFAULT_FILTERS.collection);
   setOrDelete('folder', state.category, DEFAULT_FILTERS.category);
   setOrDelete('sub', state.subFilter, DEFAULT_FILTERS.subFilter);
-  setOrDelete('source', state.source, DEFAULT_FILTERS.source);
   setOrDelete('q', state.query.trim(), DEFAULT_FILTERS.query);
   setOrDelete('sort', state.sortBy, DEFAULT_FILTERS.sortBy);
   setOrDelete('view', state.viewMode, DEFAULT_FILTERS.viewMode);
@@ -134,7 +127,6 @@ export interface CatalogFiltersApi {
   setCollection: (collection: CollectionId) => void;
   setCategory: (category: Category | 'all') => void;
   setSubFilter: (subFilter: SubFilterId) => void;
-  setSource: (source: SourceFilter) => void;
   setQuery: (query: string) => void;
   setSortBy: (sortBy: SortMode) => void;
   setViewMode: (viewMode: ViewMode) => void;
@@ -173,7 +165,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
   );
   const setCategory = useCallback((category: Category | 'all') => update({ category }), [update]);
   const setSubFilter = useCallback((subFilter: SubFilterId) => update({ subFilter }), [update]);
-  const setSource = useCallback((source: SourceFilter) => update({ source }), [update]);
   const setQuery = useCallback((query: string) => update({ query }), [update]);
   const setSortBy = useCallback(
     (sortBy: SortMode) => {
@@ -195,7 +186,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
       collection: 'all',
       category: 'all',
       subFilter: 'all',
-      source: 'all',
       query: '',
     }));
   }, []);
@@ -206,7 +196,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
         collection: filters.collection,
         category: filters.category,
         subFilter: filters.subFilter,
-        source: filters.source,
         query: deferredQuery,
         sortBy: filters.sortBy,
         shuffleSeed: filters.shuffleSeed,
@@ -219,7 +208,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
       filters.collection,
       filters.shuffleSeed,
       filters.sortBy,
-      filters.source,
       filters.subFilter,
     ],
   );
@@ -231,7 +219,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
     filters.collection,
     filters.query,
     filters.sortBy,
-    filters.source,
     filters.subFilter,
     filters.viewMode,
     filters.shuffleSeed,
@@ -263,7 +250,6 @@ export function useCatalogFilters(favorites: ReadonlySet<string>): CatalogFilter
     setCollection,
     setCategory,
     setSubFilter,
-    setSource,
     setQuery,
     setSortBy,
     setViewMode,

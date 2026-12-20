@@ -3,14 +3,6 @@ import { TRACK_VIEWS } from '../data/track-views';
 import type { Track } from '../data/tracks';
 import { formatViews } from '../catalog/catalog';
 
-export function hashCode(value: string): number {
-  let h = 0;
-  for (let i = 0; i < value.length; i += 1) {
-    h = (Math.imul(h, 31) + value.charCodeAt(i)) >>> 0;
-  }
-  return h;
-}
-
 interface TrackCardProps {
   track: Track;
   onPlay: (track: Track) => void;
@@ -50,35 +42,23 @@ export const TrackCard = memo(function TrackCard({
             onPlay(track);
           }}
         >
-          {track.synthetic ? (
-            <div
-              className="card-thumb-synth"
-              aria-hidden="true"
-              style={{
-                background: `linear-gradient(135deg, hsl(${hashCode(track.id) % 360} 65% 24%), hsl(${(hashCode(track.id) >>> 5) % 360} 70% 8%))`,
-              }}
-            >
-              <span>{track.title.split(' ')[0]}</span>
-            </div>
-          ) : (
-            <img
-              src={`https://i.ytimg.com/vi_webp/${track.youtubeId}/mqdefault.webp`}
-              alt=""
-              width={320}
-              height={180}
-              loading={priority === 'lazy' ? 'lazy' : 'eager'}
-              fetchPriority={
-                priority === 'high' ? 'high' : priority === 'auto' ? 'auto' : 'low'
-              }
-              decoding="async"
-              onError={(event) => {
-                const img = event.currentTarget;
-                if (img.dataset.fallback) return;
-                img.dataset.fallback = '1';
-                img.src = `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`;
-              }}
-            />
-          )}
+          <img
+            src={`https://i.ytimg.com/vi_webp/${track.youtubeId}/mqdefault.webp`}
+            alt=""
+            width={320}
+            height={180}
+            loading={priority === 'lazy' ? 'lazy' : 'eager'}
+            fetchPriority={
+              priority === 'high' ? 'high' : priority === 'auto' ? 'auto' : 'low'
+            }
+            decoding="async"
+            onError={(event) => {
+              const img = event.currentTarget;
+              if (img.dataset.fallback) return;
+              img.dataset.fallback = '1';
+              img.src = `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`;
+            }}
+          />
           <span className="card-play-btn" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="5,3 19,12 5,21" />

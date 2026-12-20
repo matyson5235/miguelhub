@@ -22,13 +22,11 @@ import { useProfile } from './account/useProfile';
 import { useCatalogFilters } from './hooks/useCatalogFilters';
 import { isStorageBlocked, useOnlineStatus } from './hooks/useOnlineStatus';
 import {
-  REAL_TRACK_COUNT,
   TOTAL_TRACK_COUNT,
   resolveRef,
   summarizeFolders,
   trackToRef,
   type SortMode,
-  type SourceFilter,
   type TrackRef,
 } from './catalog/catalog';
 import { RoomPanel } from './components/RoomPanel';
@@ -63,12 +61,6 @@ function useLegalRoute(): [LegalSlug | null, (slug: LegalSlug | null) => void] {
 
   return [legal, navigate];
 }
-
-const SOURCE_OPTIONS: { id: SourceFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'videos', label: 'Videos' },
-  { id: 'synthetic', label: 'Synthetic' },
-];
 
 // ─── Folders view ─────────────────────────────────────────────────────────
 
@@ -156,7 +148,6 @@ export default function App() {
     setCollection,
     setCategory,
     setSubFilter,
-    setSource,
     setQuery,
     setSortBy,
     setViewMode,
@@ -344,10 +335,6 @@ export default function App() {
     const label = SUBFILTERS.find((item) => item.id === filters.subFilter)?.label ?? filters.subFilter;
     activeChips.push({ key: 'sub', label, clear: () => setSubFilter('all') });
   }
-  if (filters.source !== 'all') {
-    const label = SOURCE_OPTIONS.find((item) => item.id === filters.source)?.label ?? filters.source;
-    activeChips.push({ key: 'source', label, clear: () => setSource('all') });
-  }
   if (filters.query.trim()) {
     activeChips.push({
       key: 'query',
@@ -434,7 +421,7 @@ export default function App() {
 
       {!online && (
         <p className="offline-banner" role="status">
-          You are offline. Browsing the catalog still works; playback needs a connection.
+          You are offline. Browsing the catalog still works; video playback needs a connection.
         </p>
       )}
 
@@ -549,28 +536,6 @@ export default function App() {
                   Folders
                 </button>
               </div>
-            </div>
-
-            <div className="source-bar">
-              <div className="source-chips" role="group" aria-label="Filter by source">
-                {SOURCE_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className={`subfilter-chip ${filters.source === option.id ? 'subfilter-chip-active' : ''}`}
-                    aria-label={`Source: ${option.label}`}
-                    aria-pressed={filters.source === option.id}
-                    onClick={() => setSource(option.id)}
-                    style={{ touchAction: 'manipulation' }}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <span className="source-note">
-                {REAL_TRACK_COUNT.toLocaleString('en')} videos ·{' '}
-                {(TOTAL_TRACK_COUNT - REAL_TRACK_COUNT).toLocaleString('en')} synthetic
-              </span>
             </div>
 
             {activeChips.length > 0 && (
