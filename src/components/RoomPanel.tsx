@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatClock, normalizeRoomCode, roomElapsedMs } from '../lib/roomCode';
 import type { AuthState } from '../auth/useAuth';
 import type { RoomApi } from '../rooms/useRoom';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { SyncedPlayer } from './SyncedPlayer';
 
 interface RoomPanelProps {
@@ -13,6 +14,7 @@ interface RoomPanelProps {
 export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const panelRef = useFocusTrap<HTMLElement>(true, onClose);
 
   const user = auth.user;
   const inRoom = room.status === 'in-room' && Boolean(room.code);
@@ -30,10 +32,18 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
   };
 
   return (
-    <section className="room-panel" aria-label="Play together">
+    <section
+      ref={panelRef}
+      className="room-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="room-title"
+    >
       <div className="room-head">
         <div>
-          <h2 className="room-title">Play together</h2>
+          <h2 className="room-title" id="room-title">
+            Play together
+          </h2>
           <p className="room-sub">
             {inRoom
               ? `Room ${room.code} · ${room.members.length} ${room.members.length === 1 ? 'listener' : 'listeners'}`

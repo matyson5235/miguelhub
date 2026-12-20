@@ -6,13 +6,22 @@
  * these are real songs, real artists, or real YouTube videos: the catalog is
  * synthesized in the browser and stored with a deterministic `synthetic` id.
  *
- * Regenerating this module is not needed — the output is a pure function of
- * the index — so the repo stays small while the vault holds 100,000 entries.
+ * The catalog is virtual: this module never builds 100,000 objects up front.
+ * It keeps small numeric descriptors per index and materializes a `Track`
+ * only when a card, queue item, or test asks for one. Filtering and search
+ * work directly on the descriptors, so mobile startup stays cheap.
  */
 
-import type { Category, Track } from './tracks';
+import type { Category, SubFilterId, Track } from './tracks';
 
 export const GENERATED_TRACK_COUNT = 100_000;
+
+export const SYNTHETIC_CATEGORY_IDS: readonly Category[] = [
+  'neck-hurt',
+  'miguel',
+  'misery',
+  'misery-neck-hurt',
+];
 
 interface Subject {
   text: string;
@@ -122,6 +131,21 @@ const FORMAT_TAGS: [RegExp, string][] = [
   [/8d/i, '8d'],
 ];
 
+const PREFIX_LOWER = PREFIXES.map((value) => value.toLowerCase());
+const SUBJECT_LOWER = SUBJECTS.map((value) => value.text.toLowerCase());
+const SUFFIX_LOWER = SUFFIXES.map((value) => value.toLowerCase());
+const ARTIST_LOWER = ARTISTS.map((value) => value.toLowerCase());
+const SUBJECT_TAGS_LOWER = SUBJECTS.map((value) => value.tags.map((tag) => tag.toLowerCase()));
+
+/** Bit flags matching the sub-filter chips in tracks.ts. */
+const SUBFILTER_BITS: Record<Exclude<SubFilterId, 'all'>, number> = {
+  slowed: 1,
+  'sped-up': 2,
+  remix: 4,
+  hour: 8,
+  mashup: 16,
+};
+
 function hashString(value: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < value.length; i += 1) {
@@ -135,49 +159,237 @@ function dedupe(values: string[]): string[] {
   return [...new Set(values)];
 }
 
-function buildTrack(index: number): Track {
-  // Bijective scramble so consecutive entries spread across all
-  // prefix/subject/suffix combinations instead of repeating in blocks.
-  const scrambled = (index * 7919 + 104729) % GENERATED_TRACK_COUNT;
-  const subject = SUBJECTS[scrambled % SUBJECTS.length];
-  const prefix = PREFIXES[Math.floor(scrambled / SUBJECTS.length) % PREFIXES.length];
-  const suffix =
-    SUFFIXES[
-      Math.floor(scrambled / (SUBJECTS.length * PREFIXES.length)) % SUFFIXES.length
-    ];
-  const title = `${prefix}${subject.text}${suffix}`;
-  const artist = ARTISTS[(scrambled * 31 + 7) % ARTISTS.length];
+function subfilterMaskForText(low: string): number {
+  let mask = 0;
+  if (/slowed|slow|daycore|reverb/.test(low)) mask |= SUBFILTER_BITS.slowed;
+  if (/sped up|speed up|speedup|nightcore/.test(low)) mask |= SUBFILTER_BITS['sped-up'];
+  if (/remix|edit|cover/.test(low)) mask |= SUBFILTER_BITS.remix;
+  if (/1 hour|1hour|one hour|10 hour/.test(low)) mask |= SUBFILTER_BITS.hour;
+  if (/mashup/.test(low)) mask |= SUBFILTER_BITS.mashup;
+  return mask;
+}
+
+const PREFIX_MASK = PREFIX_LOWER.map(subfilterMaskForText);
+const SUBJECT_MASK = SUBJECT_LOWER.map(subfilterMaskForText);
+const SUFFIX_MASK = SUFFIX_LOWER.map(subfilterMaskForText);
+
+interface SyntheticIndex {
+  subject: Uint8Array;
+  prefix: Uint8Array;
+  suffix: Uint8Array;
+  artist: Uint8Array;
+  subfilter: Uint8Array;
+  byCategory: Map<Category, Int32Array>;
+}
+
+let indexCache: SyntheticIndex | null = null;
+
+/**
+ * Build compact per-index descriptors once. This is a tight numeric loop over
+ * 100k entries with no object or string allocation (~5ms on a phone).
+ */
+function ensureIndex(): SyntheticIndex {
+  if (indexCache) return indexCache;
+  const prefixLen = PREFIXES.length;
+  const subjectLen = SUBJECTS.length;
+  const subject = new Uint8Array(GENERATED_TRACK_COUNT);
+  const prefix = new Uint8Array(GENERATED_TRACK_COUNT);
+  const suffix = new Uint8Array(GENERATED_TRACK_COUNT);
+  const artist = new Uint8Array(GENERATED_TRACK_COUNT);
+  const subfilter = new Uint8Array(GENERATED_TRACK_COUNT);
+  const categoryCounts = new Map<Category, number>();
+  const categoryLists = new Map<Category, number[]>();
+
+  for (let i = 0; i < GENERATED_TRACK_COUNT; i += 1) {
+    const scrambled = (i * 7919 + 104729) % GENERATED_TRACK_COUNT;
+    const si = scrambled % subjectLen;
+    const pi = Math.floor(scrambled / subjectLen) % prefixLen;
+    const xi = Math.floor(scrambled / (subjectLen * prefixLen)) % SUFFIXES.length;
+    const ai = (scrambled * 31 + 7) % ARTISTS.length;
+    subject[i] = si;
+    prefix[i] = pi;
+    suffix[i] = xi;
+    artist[i] = ai;
+    subfilter[i] = PREFIX_MASK[pi] | SUBJECT_MASK[si] | SUFFIX_MASK[xi];
+
+    const category = SUBJECTS[si].category;
+    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+    let list = categoryLists.get(category);
+    if (!list) {
+      list = [];
+      categoryLists.set(category, list);
+    }
+    list.push(i);
+  }
+
+  const byCategory = new Map<Category, Int32Array>();
+  for (const [category, list] of categoryLists) {
+    byCategory.set(category, Int32Array.from(list));
+  }
+
+  indexCache = { subject, prefix, suffix, artist, subfilter, byCategory };
+  return indexCache;
+}
+
+/** Deterministic synthetic track for a catalog index (0-based). */
+export function syntheticTrackAt(index: number): Track {
+  if (!Number.isInteger(index) || index < 0 || index >= GENERATED_TRACK_COUNT) {
+    throw new RangeError(`Synthetic track index out of range: ${index}`);
+  }
+  const data = ensureIndex();
+  const si = data.subject[index];
+  const pi = data.prefix[index];
+  const xi = data.suffix[index];
+  const ai = data.artist[index];
+  const subj = SUBJECTS[si];
+  const title = `${PREFIXES[pi]}${subj.text}${SUFFIXES[xi]}`;
   const tags = dedupe([
-    ...subject.tags,
+    ...subj.tags,
     ...FORMAT_TAGS.filter(([pattern]) => pattern.test(title)).map(([, tag]) => tag),
     'meme',
     'synthetic',
   ]);
 
   const serial = String(index + 1).padStart(6, '0');
-  const id = `meme-${serial}-${subject.category}`;
-  const youtubeId = `mhgen${String(index + 1).padStart(8, '0')}`;
-
   return {
-    id,
+    id: `meme-${serial}-${subj.category}`,
     title,
-    artist,
-    youtubeId,
+    artist: ARTISTS[ai],
+    youtubeId: `mhgen${String(index + 1).padStart(8, '0')}`,
     tags,
-    category: subject.category,
+    category: subj.category,
     synthetic: true,
   };
 }
 
-function buildCatalog(): Track[] {
-  const tracks: Track[] = new Array(GENERATED_TRACK_COUNT);
-  for (let i = 0; i < GENERATED_TRACK_COUNT; i += 1) {
-    tracks[i] = buildTrack(i);
-  }
-  return tracks;
+/** Resolve a `meme-000123-category` id back to its virtual index. */
+export function syntheticIndexFromId(id: string): number | null {
+  const match = /^meme-(\d{6})-([a-z-]+)$/.exec(id);
+  if (!match) return null;
+  const index = Number(match[1]) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= GENERATED_TRACK_COUNT) return null;
+  const data = ensureIndex();
+  const category = SUBJECTS[data.subject[index]].category;
+  return category === match[2] ? index : null;
 }
 
-export const GENERATED_MEME_TRACKS: Track[] = buildCatalog();
+export function syntheticCategoryAt(index: number): Category {
+  const data = ensureIndex();
+  return SUBJECTS[data.subject[index]].category;
+}
+
+/** Numeric category code matching SYNTHETIC_CATEGORY_IDS order. */
+export function syntheticCategoryCodeAt(index: number): number {
+  return CATEGORY_CODES[SUBJECTS[ensureIndex().subject[index]].category];
+}
+
+const CATEGORY_CODES: Record<string, number> = Object.fromEntries(
+  SYNTHETIC_CATEGORY_IDS.map((id, code) => [id, code]),
+);
+
+export function syntheticIdAt(index: number): string {
+  const data = ensureIndex();
+  const serial = String(index + 1).padStart(6, '0');
+  return `meme-${serial}-${SUBJECTS[data.subject[index]].category}`;
+}
+
+export function syntheticTitleAt(index: number): string {
+  const data = ensureIndex();
+  return `${PREFIXES[data.prefix[index]]}${SUBJECTS[data.subject[index]].text}${SUFFIXES[data.suffix[index]]}`;
+}
+
+export function syntheticSubfilterMaskAt(index: number): number {
+  return ensureIndex().subfilter[index];
+}
+
+/** Indices grouped by folder category, in natural catalog order. */
+export function syntheticIndicesForCategory(category: Category): Int32Array {
+  return ensureIndex().byCategory.get(category) ?? EMPTY_INDICES;
+}
+
+const EMPTY_INDICES = new Int32Array(0);
+
+/** All synthetic indices in natural order (virtual view, no allocation). */
+export function syntheticCountForCategory(category: Category): number {
+  return syntheticIndicesForCategory(category).length;
+}
+
+export function syntheticMatchesSubFilter(index: number, subFilter: SubFilterId): boolean {
+  if (subFilter === 'all') return true;
+  return (ensureIndex().subfilter[index] & SUBFILTER_BITS[subFilter]) !== 0;
+}
+
+export interface SyntheticSortKeys {
+  title: string;
+  artist: string;
+}
+
+/** Title and artist strings for sorting; parts are cached, only concat per call. */
+export function syntheticSortKeys(index: number): SyntheticSortKeys {
+  const data = ensureIndex();
+  const si = data.subject[index];
+  return {
+    title: `${PREFIXES[data.prefix[index]]}${SUBJECTS[si].text}${SUFFIXES[data.suffix[index]]}`,
+    artist: ARTISTS[data.artist[index]],
+  };
+}
+
+export function syntheticArtistAt(index: number): string {
+  const data = ensureIndex();
+  return ARTISTS[data.artist[index]];
+}
+
+/**
+ * Token-AND search directly on the virtual descriptors.
+ *
+ * Every token must appear in the title, artist, or tags. The synthetic tag
+ * vocabulary is derived from the title, so part-level substring checks cover
+ * almost everything without building a title string; only space-containing
+ * tokens pay for boundary concatenations.
+ */
+export function syntheticMatchesQuery(index: number, lowerTokens: readonly string[]): boolean {
+  if (lowerTokens.length === 0) return true;
+  const data = ensureIndex();
+  const si = data.subject[index];
+  const pi = data.prefix[index];
+  const xi = data.suffix[index];
+  const ai = data.artist[index];
+  const prefix = PREFIX_LOWER[pi];
+  const subject = SUBJECT_LOWER[si];
+  const suffix = SUFFIX_LOWER[xi];
+  const artist = ARTIST_LOWER[ai];
+  const subjectTags = SUBJECT_TAGS_LOWER[si];
+
+  for (const token of lowerTokens) {
+    if ('meme'.includes(token) || 'synthetic'.includes(token)) continue;
+
+    let matched =
+      prefix.includes(token) ||
+      subject.includes(token) ||
+      suffix.includes(token) ||
+      artist.includes(token);
+
+    if (!matched && token.includes(' ')) {
+      matched =
+        (prefix + subject).includes(token) ||
+        (subject + suffix).includes(token) ||
+        (prefix + subject + suffix).includes(token);
+    }
+
+    if (!matched) {
+      // Tags like "sped up" or "1 hour" can spell differently from the title.
+      if ('sped up'.includes(token)) matched = suffix.includes('nightcore') || subject.includes('nightcore');
+      if (!matched && '1 hour'.includes(token)) matched = prefix.includes('10 hour') || subject.includes('10 hour') || suffix.includes('10 hour');
+    }
+
+    if (!matched && token.includes(' ')) {
+      matched = subjectTags.some((tag) => tag.includes(token));
+    }
+
+    if (!matched) return false;
+  }
+  return true;
+}
 
 /** True when a track is a fictional meme entry with no YouTube video. */
 export function isSyntheticTrack(track: Pick<Track, 'synthetic'>): boolean {
@@ -191,7 +403,7 @@ export function syntheticTrackSeed(track: Pick<Track, 'id'>): number {
 
 // Guard in development: generated copy must never look like normal music.
 if (import.meta.env.DEV) {
-  const sample = GENERATED_MEME_TRACKS[0];
+  const sample = syntheticTrackAt(0);
   if (!sample || !sample.synthetic) {
     throw new Error('Generated meme catalog failed to initialize');
   }

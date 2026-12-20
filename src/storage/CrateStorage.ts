@@ -28,8 +28,12 @@ function defaultState(): PersistedVaultState {
 }
 
 function getBrowserStorageFallback(): StorageLike {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Content blockers / private mode can throw on the localStorage getter.
   }
   const memory = new Map<string, string>();
   return {
@@ -68,6 +72,12 @@ export class CrateStorage {
 
   getFavorites(): string[] {
     return [...this.state.favorites];
+  }
+
+  replaceFavorites(ids: readonly string[]): string[] {
+    this.state.favorites = [...new Set(ids)];
+    this.saveState();
+    return this.getFavorites();
   }
 
   isFavorite(variantId: string): boolean {

@@ -2,18 +2,26 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
-import { TRACKS } from './data/tracks';
+import { REAL_TRACKS } from './data/tracks';
 import { TRACK_VIEWS } from './data/track-views';
-import { GENERATED_MEME_TRACKS } from './data/generated-meme-tracks';
+import {
+  GENERATED_TRACK_COUNT,
+  syntheticTrackAt,
+} from './data/generated-meme-tracks';
+
+const mostViewedRealTrack = [...REAL_TRACKS].sort(
+  (a, b) => (TRACK_VIEWS.get(b.youtubeId) ?? -1) - (TRACK_VIEWS.get(a.youtubeId) ?? -1),
+)[0];
 
 describe('App', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/');
+    window.localStorage.clear();
   });
 
   it('ships at least 100,000 fictional meme tracks', () => {
-    expect(GENERATED_MEME_TRACKS.length).toBeGreaterThanOrEqual(100_000);
-    expect(TRACKS.length).toBeGreaterThanOrEqual(100_000);
+    expect(GENERATED_TRACK_COUNT).toBeGreaterThanOrEqual(100_000);
+    expect(syntheticTrackAt(0).synthetic).toBe(true);
   });
 
   it('renders the site header', () => {
@@ -58,6 +66,16 @@ describe('App', () => {
     const after = Number(count().replace(/\D/g, ''));
     expect(after).toBeGreaterThan(0);
     expect(after).toBeLessThan(before);
+  });
+
+  it('can scope results to real YouTube videos only', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Source: Videos' }));
+    const count = Number(
+      (screen.getByTestId('result-count').textContent ?? '').replace(/\D/g, ''),
+    );
+    expect(count).toBe(REAL_TRACKS.length);
   });
 
   it('opens the dedicated Misery × Neck Hurt folder with 100+ tracks', async () => {
@@ -125,12 +143,25 @@ describe('App', () => {
     expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 
-  it('sorts the vault by created order by default', () => {
+  it('sorts by most viewed by default so real videos show first', () => {
     render(<App />);
 
-    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'created');
+    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'views-desc');
 
-    const firstTrack = TRACKS[0];
+    const firstCard = screen.getAllByTestId('track-card')[0];
+
+    expect(
+      within(firstCard).getByRole('button', { name: `Play ${mostViewedRealTrack.title}` }),
+    ).toBeTruthy();
+  });
+
+  it('puts real videos first when sorting by created order', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'created');
+
+    const firstTrack = REAL_TRACKS[0];
     const firstCard = screen.getAllByTestId('track-card')[0];
 
     expect(
@@ -138,19 +169,20 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
-  it('can still sort by YouTube views when chosen', async () => {
+  it('opens the player dock when a real track card is clicked', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'views-desc');
-
-    const mostViewed = [...TRACKS].sort(
-      (a, b) => (TRACK_VIEWS.get(b.youtubeId) ?? -1) - (TRACK_VIEWS.get(a.youtubeId) ?? -1),
-    )[0];
     const firstCard = screen.getAllByTestId('track-card')[0];
+    await user.click(within(firstCard).getByRole('button', { name: /^Play / }));
 
-    expect(
-      within(firstCard).getByRole('button', { name: `Play ${mostViewed.title}` }),
-    ).toBeTruthy();
+    expect(screen.getByTestId('player-dock')).toBeTruthy();
+  });
+
+  it('restores filters from the URL query string', () => {
+    window.history.pushState({}, '', '/?q=misery&source=videos');
+    render(<App />);
+    expect(screen.getByLabelText('Search tracks')).toHaveProperty('value', 'misery');
+    expect(screen.getByRole('button', { name: 'Remove filter “misery”' })).toBeTruthy();
   });
 });

@@ -8,50 +8,45 @@ web
 
 ## Stack
 
-Vite + React + TypeScript + Vitest, targeting static deployment on Vercel.
+Vite + React + TypeScript + Vitest, targeting static deployment on Vercel, with optional Firebase Auth + Realtime Database for accounts and Play Together rooms. A separate portable Rust desktop wrapper lives in `rust-app/`.
 
 ## Users
 
-Edit creators (TikTok, Instagram Reels, YouTube Shorts) and heavy-bass listeners (car audio, gym sessions, gaming, meme-phonk crate digging) looking for instant playable Montagem, Neck Hurt Funk, Mega Miguel Phonk, and Brainrot audio drops and edit variations.
+Edit creators (TikTok, Instagram Reels, YouTube Shorts) and heavy-bass listeners (car audio, gym sessions, gaming, meme-phonk crate digging) looking for instant playable Montagem, Neck Hurt Funk, Mega Miguel Phonk, and Brainrot edit variations.
 
 ## Product Purpose
 
-Provide a single playable vault of 360 Montagem and Neck Hurt-inspired track variants plus a real-time DJ FX deck and `.wav` renderer so visitors can audition, remix, filter, and export heavy-bass edits immediately in the browser.
+Provide one fast, mobile-friendly vault of 1,473 real YouTube meme tracks plus 100,000 clearly-labelled fictional synthetic meme tracks. Visitors search, filter by folder or format, sort, favorite, and play tracks in a persistent single-player dock. Signed-in users can customize their profile (display name, username, bio, avatar color) and use Play Together rooms.
 
 ## Positioning
 
-Unlike static soundboards with dead third-party embeds or one-off YouTube reuploads, Miguelhub synthesizes 360 distinct track variants directly in-browser with live Speed/Pitch, Sub-Bass Drive, Cathedral Reverb, Krush Distortion, and 8D Pan controls, offline `.wav` export, and a Local Audio Drop-In deck using the same FX chain.
-
-## Operating Context
-
-Fast auditioning across phone and desktop screens: listeners scrub BPM and edit presets, trigger rapid one-tap drops on the opening stage, toggle between grouped song families and the flat 360-track crate, dial in live DJ FX sliders, and export `.wav` loops for video edits.
+A single playable vault that mixes a curated real YouTube catalog (with view counts) and a large synthetic meme catalog. A source toggle separates real videos from synthetic entries, and the default sort shows the most viewed real videos first. Mobile-first: lazy virtual catalog, one player at a time, large touch targets, and safe-area padding.
 
 ## Capabilities and Constraints
 
-- Minimum 300 playable versions (30 TrackFamilies x 12 EditPresets = 360 TrackVariants).
-- Meme-only vault: 100,000+ fictional Neck Hurt, Miguel Funk, and Misery tracks plus a curated Misery × Neck Hurt overlay folder.
-- Hybrid audio model: real-time Web Audio synthesis engine + CustomAudioSlot for local MP3/WAV/OGG files.
-- Live DJ FX Rack (speed/pitch, sub-bass boost, cathedral reverb, krush distortion, 8D auto-pan) and offline `.wav` rendering.
+- Catalog: 1,473 real tracks + 100,000 synthetic meme tracks generated on demand from compact descriptors (no eager object build).
+- Folders and collections are curated overlays; counts always match the grid.
+- Search, folder, sub-format, source, view mode and sort state live in the URL (`?folder=...&q=...&sort=...`).
+- Persistent player dock: one YouTube embed (or procedural synthetic preview) at a time, with prev/next, up-next, expand, and keyboard shortcuts (`/` search, `Space` play/pause, `Alt+←/→` prev/next).
+- Account customization: display name, unique username/handle, bio and avatar hue, validated client-side and stored in Firebase Realtime Database (`users/$uid/profile`, `usernames/$username`).
+- Favorites stored in `CrateStorage` locally and mirrored per-item to Firebase when signed in.
+- Play Together rooms use Firebase Auth + Realtime Database.
 - Content boundary: captures chaotic Miguel Phonk, Neck Hurt Funk, and Brainrot meme energy cleanly without racial slurs or hate speech.
-- Mobile Web Compliance: >=16px inputs, touch-action manipulation, hover media gating, overscroll containment on drawers/modals, and scroll-snap horizontal tracks.
+- Mobile Web Compliance: >=16px inputs, touch-action manipulation, hover media gating, oversized tap targets, bottom-sheet panels, and safe-area insets.
 
 ## Brand Commitments
 
-- Name: **Miguelhub**
+- Name: **Miguel Hub**
 - Deploy target: Vercel static SPA (`vercel.json`).
 
 ## Evidence on Hand
 
-- Confirmed user brief, domain glossary (`GLOSSARY.md`), and two architectural decision records (`docs/adr/`).
-- Audio synthesis runs procedurally in browser; no pre-recorded third-party MP3 assets are bundled.
+- Confirmed user brief, domain glossary (`GLOSSARY.md`), and architectural decision records (`docs/adr/`).
+- Real catalog entries reference public YouTube videos; synthetic entries have no external video and use a deterministic in-browser preview.
 
 ## Product Principles
 
-- Instant playability: one click from landing to live sound and live spectrum response.
-- Every variant sounds meaningfully distinct, never a cosmetic label duplicate.
-- Live preview and offline `.wav` export share one deterministic DSP path.
-- Fast crate navigation across 360 items on both desktop and mobile without scroll lag.
-
-## Accessibility & Inclusion
-
-Keyboard transport controls (`Space`, `Arrow` navigation), clear focus states, reduced-motion respect on visualizers/transitions, and mobile-safe touch ergonomics.
+- Instant playability: one click from landing to sound.
+- Real content is never buried: most-viewed real videos come first by default, and a source toggle filters synthetic entries.
+- The synthetic catalog must stay cheap on phones: generate only what is rendered.
+- Accessibility: focus-trapped dialogs, skip link, live "now playing" announcements, keyboard shortcuts, reduced-motion respect.

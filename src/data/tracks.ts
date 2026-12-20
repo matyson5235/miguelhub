@@ -1,5 +1,3 @@
-import { GENERATED_MEME_TRACKS } from './generated-meme-tracks';
-
 export interface Track {
   id: string;
   title: string;
@@ -11896,4 +11894,5 @@ const CATALOG_B: Track[] = [
   },
 ];
 
-export const TRACKS: Track[] = [...GENERATED_MEME_TRACKS, ...CATALOG_A, ...CATALOG_B];
+/** Real, playable YouTube catalog entries. Synthetic entries are virtual. */
+export const REAL_TRACKS: Track[] = [...CATALOG_A, ...CATALOG_B];
