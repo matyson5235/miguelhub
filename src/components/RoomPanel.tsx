@@ -70,15 +70,30 @@ export function RoomPanel({ auth, room, onClose }: RoomPanelProps) {
 
       {auth.configured && !user && (
         <div className="room-auth">
-          <p className="room-note">Sign in with your Google account to listen together.</p>
+          <p className="room-note">
+            {auth.desktop
+              ? 'Continue as a guest to create or join a room in the desktop app.'
+              : 'Sign in with Google, or continue as a guest, to listen together.'}
+          </p>
+          {!auth.desktop && (
+            <button
+              type="button"
+              className="room-primary"
+              onClick={() => void auth.signIn()}
+              disabled={auth.loading}
+              style={{ touchAction: 'manipulation' }}
+            >
+              Sign in with Google
+            </button>
+          )}
           <button
             type="button"
-            className="room-primary"
-            onClick={() => void auth.signIn()}
+            className={auth.desktop ? 'room-primary' : 'room-secondary'}
+            onClick={() => void auth.signInAsGuest()}
             disabled={auth.loading}
             style={{ touchAction: 'manipulation' }}
           >
-            Sign in with Google
+            Continue as guest
           </button>
         </div>
       )}

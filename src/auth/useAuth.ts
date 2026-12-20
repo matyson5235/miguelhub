@@ -2,12 +2,25 @@ import { useCallback, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { getFirebaseAuth, isFirebaseConfigured } from '../lib/firebase';
 
+declare global {
+  interface Window {
+    __MIGUELHUB_DESKTOP__?: boolean;
+  }
+}
+
+/** True inside the bundled desktop app window (set by the Rust host). */
+export function isDesktopApp(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.__MIGUELHUB_DESKTOP__);
+}
+
 export interface AuthState {
   user: User | null;
   loading: boolean;
   error: string | null;
   configured: boolean;
+  desktop: boolean;
   signIn: () => Promise<void>;
+  signInAsGuest: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -23,6 +36,7 @@ export function useAuth(): AuthState {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
+  const desktop = isDesktopApp();
 
   useEffect(() => {
     if (!isFirebaseConfigured) {
@@ -76,7 +90,29 @@ export function useAuth(): AuthState {
     };
   }, []);
 
+  const signInAsGuest = useCallback(async () => {
+    const auth = await getFirebaseAuth();
+    if (!auth) {
+      setError('Sign-in is not set up yet.');
+      return;
+    }
+    setError(null);
+    try {
+      const { signInAnonymously } = await loadAuthModule();
+      const result = await signInAnonymously(auth);
+      if (result.user) setUser(result.user);
+    } catch (signInError) {
+      const message =
+        signInError instanceof Error ? signInError.message : 'Guest sign-in failed.';
+      setError(message);
+    }
+  }, []);
+
   const signIn = useCallback(async () => {
+    if (isDesktopApp()) {
+      await signInAsGuest();
+      return;
+    }
     const auth = await getFirebaseAuth();
     if (!auth) {
       setError('Sign-in is not set up yet.');
@@ -92,7 +128,7 @@ export function useAuth(): AuthState {
         signInError instanceof Error ? signInError.message : 'Sign-in failed.';
       setError(message);
     }
-  }, []);
+  }, [signInAsGuest]);
 
   const signOut = useCallback(async () => {
     const auth = await getFirebaseAuth();
@@ -102,5 +138,14 @@ export function useAuth(): AuthState {
     await firebaseSignOut(auth);
   }, []);
 
-  return { user, loading, error, configured: isFirebaseConfigured, signIn, signOut };
+  return {
+    user,
+    loading,
+    error,
+    configured: isFirebaseConfigured,
+    desktop,
+    signIn,
+    signInAsGuest,
+    signOut,
+  };
 }

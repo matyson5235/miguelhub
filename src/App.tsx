@@ -343,7 +343,10 @@ export default function App() {
     });
   }
 
-  const displayName = profileApi.profile?.displayName ?? auth.user?.displayName ?? 'Account';
+  const displayName =
+    profileApi.profile?.displayName ??
+    auth.user?.displayName ??
+    (auth.user?.isAnonymous ? 'Guest' : 'Account');
   const avatarHue = profileApi.profile?.avatarHue ?? 0;
 
   return (
@@ -398,10 +401,10 @@ export default function App() {
                 <button
                   type="button"
                   className="auth-chip"
-                  onClick={() => void auth.signIn()}
+                  onClick={() => void (auth.desktop ? auth.signInAsGuest() : auth.signIn())}
                   style={{ touchAction: 'manipulation' }}
                 >
-                  Sign in
+                  {auth.desktop ? 'Play as guest' : 'Sign in'}
                 </button>
               ))}
             <button

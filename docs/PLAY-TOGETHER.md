@@ -4,8 +4,10 @@ Listen to the same track with another person. One person creates a room, the
 other joins with the room code. Both can add tracks to the shared queue and both
 can play, pause and skip.
 
-Sign-in uses a Google account. Rooms use the Firebase Realtime Database, so no
-server is needed: the site stays a static Vercel deploy.
+On the website you can sign in with Google or continue as a guest. The desktop
+app signs you in as a guest automatically, because embedded webviews cannot open
+the Google sign-in popup. Rooms use the Firebase Realtime Database, so no server
+is needed: the site stays a static Vercel deploy.
 
 ## What you must set up once
 
@@ -14,7 +16,7 @@ with the Firebase CLI and keeps the steps in one list.
 
 1. Go to <https://console.firebase.google.com> and create a project.
 2. In the project, open **Build → Authentication → Sign-in method** and turn on
-   **Google**. Add your support email when Firebase asks for it.
+   **Google** and **Anonymous**. Add your support email when Firebase asks for it.
 3. Open **Build → Realtime Database → Create Database**. Pick a region. Copy the
    database URL (it looks like `https://your-project-default-rtdb.firebaseio.com`).
 4. Open the **Rules** tab of the database, paste the content of
@@ -29,17 +31,20 @@ with the Firebase CLI and keeps the steps in one list.
    - `VITE_FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_APP_ID`
 7. In **Authentication → Settings → Authorized domains**, add `localhost` (it is
-   there by default) and `miguelhub.vercel.app`.
+   there by default) and `miguel-hub.online`.
 8. On Vercel, add the same five variables in **Project → Settings → Environment
-   Variables**, then redeploy.
+   Variables**, then redeploy. The build also writes the public web config to
+   `firebase-config.json`, which the desktop app fetches at runtime so the keys
+   never need to be committed to git.
 
 Without these values the site works as before and the Play together panel says
 that sign-in is not set up.
 
 ## How it works
 
-- `src/lib/firebase.ts` reads the environment values and starts Firebase.
-- `src/auth/useAuth.ts` signs in with Google and keeps the session.
+- `src/lib/firebase.ts` reads the environment values, or fetches the runtime
+  config from the website in the desktop app, and starts Firebase.
+- `src/auth/useAuth.ts` signs in with Google (or as a guest) and keeps the session.
 - `src/rooms/useRoom.ts` creates and joins rooms, keeps the shared queue, and
   tracks who started which track and when.
 - `src/components/SyncedPlayer.tsx` plays the room track with the YouTube

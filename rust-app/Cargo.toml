@@ -10,6 +10,9 @@ publish = false
 name = "miguelhub-desktop"
 path = "src/main.rs"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["png"] }
 mime_guess = "2"

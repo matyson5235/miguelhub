@@ -107,13 +107,6 @@ fn run() -> AppResult<()> {
 }
 
 fn run_gui() -> AppResult<()> {
-    // wry's Linux webview attaches to an X11 window handle. Most Wayland
-    // desktops provide XWayland, so opt into the X11 backend before GTK starts.
-    #[cfg(target_os = "linux")]
-    if env::var_os("DISPLAY").is_some() && env::var_os("GDK_BACKEND").is_none() {
-        env::set_var("GDK_BACKEND", "x11");
-    }
-
     // WebKitGTK's DMA-BUF renderer can show a blank window on some Linux GPU
     // and virtual-machine setups. The safer renderer is fast enough for this UI.
     #[cfg(target_os = "linux")]
@@ -169,6 +162,7 @@ fn run_gui() -> AppResult<()> {
         .with_background_color((12, 12, 14, 255))
         .with_clipboard(true)
         .with_hotkeys_zoom(true)
+        .with_initialization_script("window.__MIGUELHUB_DESKTOP__ = true;")
         .with_devtools(cfg!(debug_assertions) || debug_diagnostics)
         .with_navigation_handler(move |url| {
             if is_app_url(&url, &navigation_origin) {
@@ -216,6 +210,28 @@ fn run_gui() -> AppResult<()> {
             .with_initialization_script(DEBUG_DIAGNOSTICS_SCRIPT);
     }
 
+    // On Linux, attach the WebView directly to tao's GTK window. wry's default
+    // X11 path wraps the window in a foreign GdkWindow, which can paint a blank
+    // window on WebKitGTK 2.52 and does not support native Wayland.
+    #[cfg(target_os = "linux")]
+    let webview = {
+        use gtk::prelude::{Cast, ContainerExt};
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        let gtk_window = window.gtk_window();
+        // tao's GtkApplicationWindow already holds a GtkBox child; add the
+        // WebView to that box instead of replacing the window's single child.
+        let box_container = gtk_window
+            .children()
+            .into_iter()
+            .find_map(|child| child.downcast::<gtk::Box>().ok());
+        if let Some(container) = box_container {
+            webview_builder.build_gtk(&container)?
+        } else {
+            webview_builder.build_gtk(gtk_window)?
+        }
+    };
+    #[cfg(not(target_os = "linux"))]
     let webview = webview_builder.build(&window)?;
 
     event_loop.run(move |event, _, control_flow| {

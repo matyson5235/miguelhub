@@ -9,7 +9,8 @@
         "supportEmail": "justanotheralt567@gmail.com",
         "authorizedRedirectUris": [
           "http://localhost",
-          "https://miguelhub.vercel.app"
+          "https://miguelhub.vercel.app",
+          "https://miguel-hub.online"
         ]
       }
     }
