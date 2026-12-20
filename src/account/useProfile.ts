@@ -148,7 +148,7 @@ export function useProfile(user: User | null): ProfileApi {
           } catch (updateError) {
             const message = updateError instanceof Error ? updateError.message : '';
             if (/permission_denied/i.test(message)) {
-              setError('That username is already taken. Try another one.');
+              setError('Could not save your profile. The server denied the change.');
             } else {
               setError(message || 'Could not save your profile.');
             }

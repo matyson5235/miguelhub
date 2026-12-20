@@ -3,10 +3,7 @@
     "rooms": {
       "$room": {
         ".read": "auth != null",
-        ".write": "auth != null",
-        "queue": {
-          ".validate": "newData.hasChildren() ? newData.numChildren() <= 50 : true"
-        }
+        ".write": "auth != null"
       }
     },
     "users": {
