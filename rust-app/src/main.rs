@@ -208,7 +208,7 @@ fn run_gui() -> AppResult<()> {
         .with_initialization_script("window.__MIGUELHUB_DESKTOP__ = true;")
         .with_devtools(cfg!(debug_assertions) || debug_diagnostics)
         .with_navigation_handler(move |url| {
-            if is_app_url(&url, &navigation_origin) {
+            if is_app_url(&url, &navigation_origin) || is_media_embed_url(&url) {
                 true
             } else {
                 open_external(&url);
@@ -323,6 +323,27 @@ fn is_app_url(candidate: &str, origin: &str) -> bool {
     };
 
     rest.is_empty() || rest.starts_with(['/', '?', '#'])
+}
+
+fn is_media_embed_url(candidate: &str) -> bool {
+    let lower = candidate.to_ascii_lowercase();
+    let Some((scheme, rest)) = lower.split_once("://") else {
+        return false;
+    };
+    if scheme != "https" && scheme != "http" {
+        return false;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let authority = authority.rsplit('@').next().unwrap_or(authority);
+    let host = authority.split(':').next().unwrap_or(authority);
+    [
+        "youtube.com",
+        "youtube-nocookie.com",
+        "ytimg.com",
+        "googlevideo.com",
+    ]
+    .iter()
+    .any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
 fn open_external(url: &str) {
@@ -623,6 +644,22 @@ mod tests {
             "http://127.0.0.1:4000"
         ));
         assert!(!is_app_url("https://example.com/", "http://127.0.0.1:4000"));
+    }
+
+    #[test]
+    fn allows_youtube_embed_hosts_inside_the_webview() {
+        assert!(is_media_embed_url(
+            "https://www.youtube-nocookie.com/embed/abc?enablejsapi=1"
+        ));
+        assert!(is_media_embed_url("https://www.youtube.com/embed/abc"));
+        assert!(is_media_embed_url(
+            "https://rr1---sn.googlevideo.com/videoplayback?id=1"
+        ));
+        assert!(!is_media_embed_url(
+            "https://youtube.com.evil.example/embed"
+        ));
+        assert!(!is_media_embed_url("https://evil-youtube.com/embed"));
+        assert!(!is_media_embed_url("javascript:alert(1)"));
     }
 
     #[test]

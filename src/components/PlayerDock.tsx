@@ -86,7 +86,15 @@ export function PlayerDock({
   if (!track || currentRef === undefined) return null;
 
   const views = viewsOf(track);
-  const embedSrc = `https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&modestbranding=1`;
+  const embedParams = new URLSearchParams({
+    autoplay: '1',
+    enablejsapi: '1',
+    playsinline: '1',
+    rel: '0',
+    modestbranding: '1',
+    origin: window.location.origin,
+  });
+  const embedSrc = `https://www.youtube-nocookie.com/embed/${track.youtubeId}?${embedParams.toString()}`;
 
   return (
     <section
@@ -199,6 +207,20 @@ export function PlayerDock({
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
+          onLoad={() => {
+            try {
+              iframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({
+                  event: 'listening',
+                  id: 'miguelhub-player',
+                  channel: 'widget',
+                }),
+                '*',
+              );
+            } catch {
+              // Cross-origin messaging can fail if the frame is still loading.
+            }
+          }}
         />
       </div>
 
