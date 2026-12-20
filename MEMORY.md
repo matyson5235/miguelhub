@@ -1,0 +1,114 @@
+# Miguel Hub work memory
+
+_Last updated: 2026-12-20_
+
+## Project context
+
+- Repo: `https://github.com/matyson5235/miguelhub` (public), branch `main`.
+- Official site: `https://miguel-hub.online` (Vercel). Firebase project: `miguelhub-app`.
+- Web app: Vite + React + TypeScript (`src/`). Desktop app: Rust (`rust-app/`) using Tao + Wry (WebKitGTK on Linux, WebView2 on Windows, WKWebView on macOS).
+- Desktop web bundle is embedded into the binary via `rust-embed` and served from a loopback HTTP server (`rust-app/src/server.rs`) on preferred port `47821`, falling back to an ephemeral port if occupied.
+- Always commit and push completed work to `main`; bump the desktop version for every published update; never commit `uploads/` or secrets.
+- Public Firebase web config is runtime-fetched from `https://miguel-hub.online/firebase-config.json`; no credentials are committed.
+- Useful authenticated CLIs: `gh` (as `matyson5235`), `vercel`, `supabase`, `firebase`, `npm`/`node`. Avoid storing tokens in env; never print them.
+
+## Released work (desktop 1.0.1)
+
+Commit `436be59` — "Add desktop Google sign-in bridge and 1.0.1 release fixes" (tagged `desktop-v1.0.1`, pushed to `main`):
+
+- Added desktop Google sign-in via system browser bridge:
+  - Bridge page route `/desktop-auth` (`src/desktop/DesktopAuth.tsx`, routed in `src/main.tsx`).
+  - Web app opens `https://miguel-hub.online/desktop-auth?port=<port>&nonce=<nonce>` in the system browser.
+  - After Google auth, bridge sends tokens to loopback `/__desktop_auth?payload=...`; webview polls `/__desktop_auth_result` and completes `signInWithCredential`.
+  - Nonce validation, pending state, retry/reopen support, timeout.
+- Desktop asset server now prefers stable port `47821` to keep localStorage/IndexedDB/Firebase session on the same origin.
+- Window title / WebKitGTK blank-window fix, YouTube embed allowlist in navigation handler, compact Play Together dock, YouTube embed origin fix.
+- Added desktop 1.0.1 build artifacts and packaged Linux `.deb` + Windows NSIS installer.
+- Build/checks passed at release: `npm run typecheck`, `npm test` (47 tests), `npm run build`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` (9 tests), Rust release smoke test, Windows cross-build, `.deb`, NSIS installer.
+- Installed `MiguelHub-1.0.1-linux-x64.deb` locally as `miguelhub-desktop 1.0.1` and launched it.
+- Verified live website rendered in headless Firefox without errors; guest sign-in worked; `/desktop-auth` returned HTTP 200 after deploy.
+- Verified desktop lobby shows "Sign in with Google" and "Continue as guest".
+
+Later commits on `main`:
+
+- `74ba9bb` Add 221 more Czech Paygorn meme songs.
+- `9271161` Add Czech Paygorn category with 59 Czech meme songs.
+
+## Current work / root-cause findings (not yet fixed or released)
+
+User’s latest requests:
+
+1. "make it so i am always logged in, not after every restart it logs me out"
+2. "also make it auto join the latest room"
+3. "the audio in the app doesnt work"
+
+### 1. Persistent login — causes identified, fix not yet implemented
+
+- `src/auth/useAuth.ts` defers Firebase Auth startup until the first `pointerdown` / `touchstart` / `keydown` event (unless a redirect flag is present). On desktop this makes the app look signed out after every restart until you interact; on the website this was intentional for performance, but desktop must initialize immediately.
+- WebKit storage already persists under `~/.local/share/miguelhub-desktop`; IndexedDB for origin `http://127.0.0.1:47821` contains `firebase:authUser:<apiKey>:[DEFAULT]`, and localStorage contains `miguelhub.roomCode` and cached Firebase config. So saved state exists.
+- `rust-app/src/main.rs` currently uses `WebViewBuilder::new()` without an explicit Wry `WebContext` data directory. WebView2 on Windows defaults its user data folder next to the executable, which may be non-persistent/not writable under Program Files; should configure an explicit persistent data directory per platform.
+- If another instance is already running, the new process falls back to an ephemeral port → different origin → empty localStorage/IndexedDB, so it looks logged out. This is a second likely cause (e.g. user reopens the app while installed instance is still running). Need single-instance handling or avoid origin changes.
+- Planned fix:
+  - In `useAuth.ts`, call Firebase auth initialization immediately when `isDesktopApp()` (and ideally configure explicit persistence, e.g. `setPersistence(auth, indexedDBLocalPersistence)` with fallback) before returning; keep lazy init behavior on the website if desired.
+  - In `rust-app/src/main.rs`, create an explicit persistent data directory via Wry `WebContext::new(Some(dir))` / `WebViewBuilder::new_with_web_context` (Linux: `~/.local/share/miguelhub-desktop`, Windows: `%LOCALAPPDATA%\MiguelHub`, macOS: `~/Library/Application Support/MiguelHub`).
+  - Add single-instance detection or reuse preferred port so a second launch doesn’t get an ephemeral origin.
+
+### 2. Auto-join latest room — not yet implemented
+
+- `src/rooms/useRoom.ts` currently only restores `localStorage` key `miguelhub.roomCode` on user login (`joinRoom(saved, user)`).
+- `database.rules.json` currently only allows read/write on `rooms/$room` for authenticated users; it denies reading `/rooms` root and has no index for `createdAt`, so a newest-room query is not possible yet.
+- Planned fix:
+  - Update `database.rules.json` to allow authenticated root read on `rooms` and add `.indexOn: ["createdAt"]` (e.g. under `rooms`/`$room` as appropriate for `orderByChild('createdAt')`).
+  - In `useRoom.ts`, query `query(ref(db, 'rooms'), orderByChild('createdAt'), limitToLast(1))`, pick newest existing room, then join it (fallback to saved room if query fails). Ensure it joins after login and doesn’t immediately rejoin after user leaves in the same session. Consider auto-opening `RoomPanel` on autojoin.
+  - Update `src/rooms/useRoom.test.ts` fake to support `query`, `orderByChild`, `limitToLast` and add a test for newest-room autojoin.
+  - Update `docs/PLAY-TOGETHER.md`.
+  - Rules may need deploying via Firebase CLI (`firebase deploy --only database`) and then verify.
+- Note: the user says “auto join the latest room”; interpretation used here is most recently created room, not just last locally saved room code.
+
+### 3. Audio in desktop app — root cause not confirmed, one suspect
+
+- The desktop app uses YouTube embeds for playback:
+  - `src/components/PlayerDock.tsx` single-player iframe (`youtube-nocookie.com/embed/...`).
+  - `src/components/SyncedPlayer.tsx` shared-room YouTube IFrame API.
+- Suspect found in CSS: `.player-dock-video-wrap` in `src/styles/global.css` has `display: none` until `[data-expanded="true"]`. The YouTube iframe is mounted inside a hidden (`display: none`) container until the user expands the player. WebKit can refuse/suspend media playback inside `display: none` containers, which would make audio silent or not start in the desktop app. Suggested fix: keep the iframe rendered in a visually hidden-but-layout-preserving way (e.g. 1px/offscreen/clip instead of `display:none`), or only instantiate visible/offscreen media properly; test in WebKitGTK.
+- Earlier environment check: Linux has GStreamer packages `gstreamer1.0-plugins-base/good/bad`, `gstreamer1.0-libav`, `gstreamer1.0-alsa`, `gstreamer1.0-pipewire`, `gstreamer1.0-gl`, `gstreamer1.0-gtk3`; `autoaudiosink`, `pulsesink`, `alsasink` exist; PipeWire socket exists; `gst-launch-1.0 audiotestsrc ! autoaudiosink` exited 0. So missing GStreamer packages are less likely, though `gstreamer1.0-plugins-ugly` is not installed.
+- Also verify whether YouTube playback actually starts in the desktop webview (autoplay/user-gesture policy, YouTube embed restrictions, or iframe hidden issue) and check `SyncedPlayer` only renders when room panel is expanded.
+- Attempted headless reproduction with `xvfb-run` + `xdotool` failed/interrupted before producing results (`/tmp/opencode/audio-check.sh` attempt returned "All fibers interrupted without error"). No conclusion from that test yet.
+
+## Important files
+
+- `src/auth/useAuth.ts` — lazy auth startup, desktop Google bridge polling, pending state.
+- `src/lib/firebase.ts` — runtime Firebase config, `getFirebaseAuth`; add explicit persistence if needed.
+- `src/rooms/useRoom.ts` — room create/join, local saved-room restore; needs latest-room autojoin.
+- `src/rooms/useRoom.test.ts` — Firebase fake; update for query APIs.
+- `database.rules.json` — RTDB rules; needs root read/index for latest room lookup.
+- `rust-app/src/main.rs` — WebKit/WebView builder, nav allowlist; configure persistent data directory.
+- `rust-app/src/server.rs` — stable loopback port `47821`, desktop auth endpoints.
+- `src/desktop/DesktopAuth.tsx` — website OAuth bridge page.
+- `src/components/PlayerDock.tsx` — single-player YouTube iframe.
+- `src/components/SyncedPlayer.tsx` — shared-room YouTube IFrame API player.
+- `src/components/RoomPanel.tsx` — room lobby/dock UI and auth buttons.
+- `src/App.tsx` — header auth button and room panel open state.
+- `src/styles/global.css` — player dock styles (hidden iframe suspect).
+- `rust-app/packaging/linux/build-deb.sh` — Linux `.deb` deps/output.
+- `rust-app/README.md`, `docs/PLAY-TOGETHER.md` — docs.
+- `package.json`, `rust-app/Cargo.toml`, `rust-app/Cargo.lock` — version was 1.0.1 at last release; next desktop version should be 1.0.2.
+- `main.rs` `is_media_embed_url` allows YouTube/ytimg/googlevideo in webview.
+
+## Current environment / loose ends
+
+- Working tree before this memory file: clean except untracked `uploads/` (do not commit).
+- Latest released commit: `436be59` (tag `desktop-v1.0.1`); later commits `9271161`, `74ba9bb` on `main` are content additions.
+- Local build artifacts in `release/` may be stale; rebuild after fixes.
+- `miguelhub-desktop` 1.0.1 was installed and running on this PC (PID seen earlier as 243426; check `ps -ef | grep miguelhub`).
+- A stray `vite preview` process had been observed earlier; kill if still present.
+- GitHub release workflow for `desktop-v1.0.1` was queued at last check; release assets may need verification.
+- Do not operate the user's Windows PC or real Google account; verify on Linux and via builds/checks.
+- Next release version: likely `1.0.2`; update `package.json`, `package-lock.json`, `rust-app/Cargo.toml`, `rust-app/Cargo.lock`, build web (`npm run build`), Rust Linux release + smoke test, `.deb`, Windows cross-build + NSIS installer, run checks, commit/push `main`, tag `desktop-v1.0.2`, and install locally if appropriate.
+
+## What does not work right now
+
+- Persistent login across desktop restarts is NOT fixed yet (desktop still lazy-initializes auth and doesn’t explicitly set WebView data dir/guard port).
+- Auto-join latest room is NOT implemented; only last saved room code is restored, and database rules don’t allow latest-room query.
+- Desktop audio issue is NOT fixed; main suspect is the hidden `display: none` YouTube iframe container in `PlayerDock`, plus unverified YouTube/WebKit playback behavior.
+- No new release tagged for these fixes yet.
