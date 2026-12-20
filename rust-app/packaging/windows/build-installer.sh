@@ -45,7 +45,19 @@ if [[ ! -f "$EXE" ]]; then
   exit 1
 fi
 
-command -v makensis >/dev/null || { echo "makensis (NSIS) is required" >&2; exit 1; }
+MAKENSIS="${MAKENSIS:-}"
+if [[ -z "$MAKENSIS" ]]; then
+  if command -v makensis >/dev/null 2>&1; then
+    MAKENSIS="$(command -v makensis)"
+  elif [[ -x "/c/Program Files (x86)/NSIS/makensis.exe" ]]; then
+    MAKENSIS="/c/Program Files (x86)/NSIS/makensis.exe"
+  elif [[ -x "/c/Program Files/NSIS/makensis.exe" ]]; then
+    MAKENSIS="/c/Program Files/NSIS/makensis.exe"
+  else
+    echo "makensis (NSIS) is required; install NSIS or set MAKENSIS" >&2
+    exit 1
+  fi
+fi
 
 SOURCE_EXE="$EXE"
 WEBVIEW2_LOADER="$RUST_DIR/WebView2Loader.dll"
@@ -60,7 +72,7 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 
 mkdir -p "$OUT_DIR"
-makensis -V2 \
+"$MAKENSIS" -V2 \
   -DVERSION="$VERSION" \
   -DSOURCE_EXE="$SOURCE_EXE" \
   -DWEBVIEW2_LOADER="$WEBVIEW2_LOADER" \

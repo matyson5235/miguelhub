@@ -285,7 +285,7 @@ mod tests {
     use std::net::TcpStream;
     use std::time::Duration;
 
-    fn request(port: u16, method: &str, path: &str) -> (u16, String, String) {
+    fn request(port: u16, method: &str, path: &str) -> (u16, String, Vec<u8>) {
         let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect to asset server");
         stream
             .set_read_timeout(Some(Duration::from_secs(5)))
@@ -296,16 +296,21 @@ mod tests {
         )
         .expect("write request");
 
-        let mut raw = String::new();
-        stream.read_to_string(&mut raw).expect("read response");
-        let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((raw.as_str(), ""));
+        let mut raw = Vec::new();
+        stream.read_to_end(&mut raw).expect("read response");
+        let split = raw
+            .windows(4)
+            .position(|window| window == b"\r\n\r\n")
+            .expect("response headers should end with a blank line");
+        let head = String::from_utf8_lossy(&raw[..split]).to_ascii_lowercase();
+        let body = raw[split + 4..].to_vec();
         let status = head
             .lines()
             .next()
             .and_then(|line| line.split_whitespace().nth(1))
             .and_then(|value| value.parse::<u16>().ok())
             .expect("HTTP status line");
-        (status, head.to_ascii_lowercase(), body.to_owned())
+        (status, head, body)
     }
 
     #[test]
@@ -337,12 +342,12 @@ mod tests {
         assert!(head.contains("content-type: text/html"));
         assert!(head.contains("cache-control: no-cache"));
         assert!(head.contains("x-content-type-options: nosniff"));
-        assert!(body.contains("Miguel Hub"));
+        assert!(String::from_utf8_lossy(&body).contains("Miguel Hub"));
 
         let (status, head, body) = request(port, "GET", "/favicon.svg");
         assert_eq!(status, 200);
         assert!(head.contains("content-type: image/svg+xml"));
-        assert!(body.contains("<svg"));
+        assert!(String::from_utf8_lossy(&body).contains("<svg"));
 
         let (status, head, _) = request(port, "GET", "/privacy");
         assert_eq!(status, 200);

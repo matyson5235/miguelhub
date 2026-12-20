@@ -140,13 +140,15 @@ fn run_gui() -> AppResult<()> {
 
     let app_origin = origin_of(&start_url);
 
-    let event_loop = EventLoop::new();
-
     #[cfg(target_os = "macos")]
-    {
+    let event_loop = {
         use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
+        let mut event_loop = EventLoop::new();
         event_loop.set_activation_policy(ActivationPolicy::Regular);
-    }
+        event_loop
+    };
+    #[cfg(not(target_os = "macos"))]
+    let event_loop = EventLoop::new();
 
     let window = WindowBuilder::new()
         .with_title(APP_NAME)
