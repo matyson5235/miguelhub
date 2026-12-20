@@ -1,30 +1,39 @@
-# Miguel Hub Desktop (portable)
+# Miguel Hub
 
-Extract the zip anywhere. Run `miguelhub-desktop.exe`.
+Meme, brainrot and funk vault — web app plus an installable Rust desktop app.
 
-Files:
-- `miguelhub-desktop.exe`
-- `WebView2Loader.dll`
-- `window.html`
+## Web app
 
-The app loads `window.html` from the same folder as the exe.
-
-## Build the portable zip
-
-Run from the repo root:
-```
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& { $p = 'wix\zip.ps1'; & $p 'rust-target\release' 'dist\MiguelHub-portable.zip' }"
+```sh
+npm ci
+npm run dev       # local dev server
+npm run build     # static bundle in dist/
+npm test
 ```
 
-Output: `dist\MiguelHub-portable.zip`
+## Desktop app (Rust)
 
-## Installable app
+The desktop app embeds the built `dist/` bundle and runs it in a native
+WebKitGTK/WebView2/WKWebView window. See
+[rust-app/README.md](rust-app/README.md) for build and packaging details.
 
-This repo no longer builds the WiX MSI. The MSI path is on hold. The current deliverable is the portable zip in `dist/MiguelHub-portable.zip`.
+Installers are built by
+`.github/workflows/desktop-release.yml` and attached to GitHub Releases when a
+`desktop-v*` tag is pushed. To build locally from the repo root:
+
+```sh
+npm ci && npm run build
+rust-app/packaging/linux/build-deb.sh            # Linux .deb -> release/
+rust-app/packaging/windows/build-installer.sh    # Windows setup .exe -> release/
+rust-app/packaging/macos/build-dmg.sh            # macOS .dmg (run on macOS)
+```
+
+The repo is small (~9 MB), so installers are published as release assets
+rather than stored in git or git-lfs.
 
 ## Catalog
 
-The vault ships 100,000+ fictional meme tracks (Neck Hurt, Miguel Funk, Misery and close
+The web vault ships 1,473 real YouTube tracks plus 100,000 fictional synthetic meme tracks (Neck Hurt, Miguel Funk, Misery and close
 variants) plus a dedicated **Misery × Neck Hurt** crate (starting with z7's
 `MISERY + (SLOWED) NECK HURT REMIX`). The crate is an overlay:
 tracks stay in their original genre folder and also surface in `src/data/curated-folders.ts`, so no

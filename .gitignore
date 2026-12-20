@@ -9,6 +9,7 @@ dist
 *.local
 rust-app/target
 rust-app/*.exe
+release/
 
 # catalog discovery state and logs
 scripts/grow-catalog.log

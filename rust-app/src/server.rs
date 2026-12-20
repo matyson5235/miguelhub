@@ -1,0 +1,379 @@
+use rust_embed::RustEmbed;
+use std::io::Error as IoError;
+use std::sync::Arc;
+use std::thread::{self, JoinHandle};
+use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
+
+/// The compiled Miguel Hub web app is embedded into the executable, so the
+/// installed desktop app never depends on files sitting next to the binary.
+#[derive(RustEmbed)]
+#[folder = "../dist/"]
+struct Assets;
+
+/// Handle to the loopback-only asset server started for the webview.
+pub struct ServerHandle {
+    url: String,
+    server: Arc<Server>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl ServerHandle {
+    /// Origin the webview should load, for example `http://127.0.0.1:49152/`.
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    /// Stops the server and waits for its background thread to exit.
+    pub fn shutdown(mut self) {
+        self.stop();
+    }
+
+    fn stop(&mut self) {
+        self.server.unblock();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+
+    #[cfg(test)]
+    fn port(&self) -> u16 {
+        use std::net::SocketAddr;
+
+        self.url
+            .trim_start_matches("http://")
+            .trim_end_matches('/')
+            .parse::<SocketAddr>()
+            .expect("server handle URL should contain a socket address")
+            .port()
+    }
+}
+
+impl Drop for ServerHandle {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Serves the embedded web bundle on an ephemeral `127.0.0.1` port.
+pub fn start() -> Result<ServerHandle, Box<dyn std::error::Error + Send + Sync>> {
+    let server = Server::http(("127.0.0.1", 0))?;
+    let addr = server
+        .server_addr()
+        .to_ip()
+        .ok_or_else(|| IoError::other("asset server did not bind to an IP address"))?;
+    let url = format!("http://{addr}/");
+    let server = Arc::new(server);
+
+    let loop_server = Arc::clone(&server);
+    let thread = thread::Builder::new()
+        .name("miguelhub-assets".to_owned())
+        .spawn(move || {
+            for request in loop_server.incoming_requests() {
+                handle_request(request);
+            }
+        })?;
+
+    Ok(ServerHandle {
+        url,
+        server,
+        thread: Some(thread),
+    })
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Route {
+    Asset(String),
+    SpaFallback,
+    BadRequest,
+    NotFound,
+}
+
+fn handle_request(request: Request) {
+    let method = request.method().clone();
+
+    if method != Method::Get && method != Method::Head {
+        let response = Response::from_string("Method Not Allowed")
+            .with_status_code(StatusCode(405))
+            .with_header(header("Allow", "GET, HEAD"))
+            .with_header(header("Content-Type", "text/plain; charset=utf-8"));
+        let _ = request.respond(response);
+        return;
+    }
+
+    let route = route_for(request.url());
+    let is_head = method == Method::Head;
+
+    match route {
+        Route::Asset(relative_path) => serve_asset(request, &relative_path, is_head),
+        Route::SpaFallback => serve_asset(request, "index.html", is_head),
+        Route::BadRequest => {
+            let _ = respond(
+                request,
+                400,
+                "text/plain; charset=utf-8",
+                Some("no-store"),
+                b"Bad Request".to_vec(),
+                is_head,
+            );
+        }
+        Route::NotFound => {
+            let _ = respond(
+                request,
+                404,
+                "text/plain; charset=utf-8",
+                Some("no-store"),
+                b"Not Found".to_vec(),
+                is_head,
+            );
+        }
+    }
+}
+
+fn serve_asset(request: Request, relative_path: &str, is_head: bool) {
+    let Some(asset) = Assets::get(relative_path) else {
+        let _ = respond(
+            request,
+            404,
+            "text/plain; charset=utf-8",
+            Some("no-store"),
+            b"Not Found".to_vec(),
+            is_head,
+        );
+        return;
+    };
+
+    let content_type = content_type_for(relative_path);
+    let cache_control = cache_control_for(relative_path);
+    let _ = respond(
+        request,
+        200,
+        &content_type,
+        Some(cache_control),
+        asset.data.into_owned(),
+        is_head,
+    );
+}
+
+fn respond(
+    request: Request,
+    status: u16,
+    content_type: &str,
+    cache_control: Option<&str>,
+    body: Vec<u8>,
+    is_head: bool,
+) -> std::io::Result<()> {
+    let mut response = if is_head {
+        Response::empty(StatusCode(status)).boxed()
+    } else {
+        Response::from_data(body).boxed()
+    }
+    .with_status_code(StatusCode(status))
+    .with_header(header("Content-Type", content_type))
+    .with_header(header("X-Content-Type-Options", "nosniff"));
+
+    if let Some(cache_control) = cache_control {
+        response = response.with_header(header("Cache-Control", cache_control));
+    }
+
+    request.respond(response)
+}
+
+fn route_for(raw_url: &str) -> Route {
+    let raw_path = raw_url.split(['?', '#']).next().unwrap_or("/");
+
+    let Some(decoded) = percent_decode(raw_path) else {
+        return Route::BadRequest;
+    };
+
+    // Reject backslashes and NUL bytes rather than trying to normalise them.
+    if decoded.contains('\\') || decoded.contains('\0') {
+        return Route::BadRequest;
+    }
+
+    let mut relative = decoded.trim_start_matches('/').to_owned();
+    if relative.is_empty() {
+        return Route::Asset("index.html".to_owned());
+    }
+
+    let had_trailing_slash = relative.ends_with('/');
+    if had_trailing_slash {
+        relative.push_str("index.html");
+    }
+
+    if relative
+        .split('/')
+        .any(|segment| segment == ".." || segment == ".")
+    {
+        return Route::BadRequest;
+    }
+
+    if Assets::get(&relative).is_some() {
+        return Route::Asset(relative);
+    }
+
+    let last_segment = relative.rsplit('/').next().unwrap_or("");
+    let looks_like_file = last_segment.contains('.');
+
+    if had_trailing_slash || !looks_like_file {
+        Route::SpaFallback
+    } else {
+        Route::NotFound
+    }
+}
+
+fn header(name: &'static str, value: &str) -> Header {
+    Header::from_bytes(name.as_bytes(), value.as_bytes())
+        .expect("static header names and ASCII values should be valid")
+}
+
+fn content_type_for(relative_path: &str) -> String {
+    let mime = mime_guess::from_path(relative_path).first_or_octet_stream();
+    let mut value = mime.to_string();
+    if value.starts_with("text/")
+        || value == "application/javascript"
+        || value == "application/json"
+        || value == "image/svg+xml"
+    {
+        value.push_str("; charset=utf-8");
+    }
+    value
+}
+
+fn cache_control_for(relative_path: &str) -> &'static str {
+    if relative_path == "index.html" {
+        "no-cache"
+    } else if relative_path.starts_with("assets/") || relative_path.starts_with("fonts/") {
+        "public, max-age=31536000, immutable"
+    } else {
+        "public, max-age=3600"
+    }
+}
+
+fn percent_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut output = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let high = hex_value(*bytes.get(index + 1)?)?;
+            let low = hex_value(*bytes.get(index + 2)?)?;
+            output.push((high << 4) | low);
+            index += 3;
+        } else {
+            output.push(bytes[index]);
+            index += 1;
+        }
+    }
+
+    String::from_utf8(output).ok()
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    use std::time::Duration;
+
+    fn request(port: u16, method: &str, path: &str) -> (u16, String, String) {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("connect to asset server");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("set read timeout");
+        write!(
+            stream,
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
+        )
+        .expect("write request");
+
+        let mut raw = String::new();
+        stream.read_to_string(&mut raw).expect("read response");
+        let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((raw.as_str(), ""));
+        let status = head
+            .lines()
+            .next()
+            .and_then(|line| line.split_whitespace().nth(1))
+            .and_then(|value| value.parse::<u16>().ok())
+            .expect("HTTP status line");
+        (status, head.to_ascii_lowercase(), body.to_owned())
+    }
+
+    #[test]
+    fn route_resolution_handles_assets_spa_routes_and_traversal() {
+        assert_eq!(route_for("/"), Route::Asset("index.html".to_owned()));
+        assert_eq!(
+            route_for("/?utm_source=test"),
+            Route::Asset("index.html".to_owned())
+        );
+        assert_eq!(route_for("/privacy"), Route::SpaFallback);
+        assert_eq!(route_for("/privacy/"), Route::SpaFallback);
+        assert_eq!(
+            route_for("/favicon.svg"),
+            Route::Asset("favicon.svg".to_owned())
+        );
+        assert_eq!(route_for("/assets/missing.js"), Route::NotFound);
+        assert_eq!(route_for("/..%2fCargo.toml"), Route::BadRequest);
+        assert_eq!(route_for("/%5cwindows"), Route::BadRequest);
+        assert_eq!(route_for("/%zz"), Route::BadRequest);
+    }
+
+    #[test]
+    fn serves_index_assets_spa_routes_and_errors() {
+        let handle = start().expect("start asset server");
+        let port = handle.port();
+
+        let (status, head, body) = request(port, "GET", "/");
+        assert_eq!(status, 200);
+        assert!(head.contains("content-type: text/html"));
+        assert!(head.contains("cache-control: no-cache"));
+        assert!(head.contains("x-content-type-options: nosniff"));
+        assert!(body.contains("Miguel Hub"));
+
+        let (status, head, body) = request(port, "GET", "/favicon.svg");
+        assert_eq!(status, 200);
+        assert!(head.contains("content-type: image/svg+xml"));
+        assert!(body.contains("<svg"));
+
+        let (status, head, _) = request(port, "GET", "/privacy");
+        assert_eq!(status, 200);
+        assert!(head.contains("content-type: text/html"));
+
+        let (status, _, _) = request(port, "GET", "/assets/does-not-exist.js");
+        assert_eq!(status, 404);
+
+        let (status, head, _) = request(port, "HEAD", "/");
+        assert_eq!(status, 200);
+        assert!(head.contains("content-type: text/html"));
+
+        let (status, head, _) = request(port, "POST", "/");
+        assert_eq!(status, 405);
+        assert!(head.contains("allow: get, head"));
+    }
+
+    #[test]
+    fn serves_the_hashed_javascript_bundle() {
+        let handle = start().expect("start asset server");
+        let port = handle.port();
+
+        let js_path = Assets::iter()
+            .find(|path| path.starts_with("assets/") && path.ends_with(".js"))
+            .map(|path| format!("/{path}"))
+            .expect("dist should contain a hashed JavaScript bundle");
+
+        let (status, head, body) = request(port, "GET", &js_path);
+        assert_eq!(status, 200);
+        assert!(head.contains("content-type: text/javascript"));
+        assert!(head.contains("cache-control: public, max-age=31536000, immutable"));
+        assert!(body.len() > 10_000);
+    }
+}

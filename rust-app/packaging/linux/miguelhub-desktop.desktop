@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Miguel Hub
+GenericName=Meme and funk vault
+Comment=Meme, brainrot and funk vault in a native window
+Exec=miguelhub-desktop %U
+Icon=miguelhub-desktop
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true
+StartupWMClass=miguelhub-desktop

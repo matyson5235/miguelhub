@@ -2,14 +2,25 @@
 name = "miguelhub-desktop"
 version = "1.0.0"
 edition = "2021"
+description = "Miguel Hub desktop app — the meme, brainrot and funk vault in a native window"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "miguelhub-desktop"
+path = "src/main.rs"
 
 [dependencies]
-tao = "0.28"
-wry = "0.40"
-
-[build-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+mime_guess = "2"
+open = "5"
+rust-embed = { version = "8", features = ["debug-embed"] }
+tao = "0.38"
+tiny_http = "0.12"
+wry = "0.58"
 
 [profile.release]
 opt-level = "s"
 lto = true
 codegen-units = 1
+strip = true

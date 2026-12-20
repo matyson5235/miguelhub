@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="chassis" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1c2028" />
+      <stop offset="1" stop-color="#0b0c0f" />
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(256 224) rotate(90) scale(220)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e63e3e" stop-opacity="0.34" />
+      <stop offset="1" stop-color="#e63e3e" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="signal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6258" />
+      <stop offset="1" stop-color="#d62f2f" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#chassis)" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="url(#glow)" />
+  <rect x="26" y="26" width="460" height="460" rx="90" stroke="#2d3442" stroke-width="12" />
+  <path d="M128 366V146h60l68 128 68-128h60v220h-54V230l-54 108h-40l-54-108v136h-54Z" fill="url(#signal)" />
+  <rect x="142" y="398" width="228" height="14" rx="7" fill="#d8ff2a" />
+</svg>
