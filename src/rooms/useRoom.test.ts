@@ -186,6 +186,11 @@ describe('useRoom', () => {
     });
     const code = result.current.code ?? '';
 
+    // The first add starts playing immediately; the next ones queue up.
+    await act(async () => {
+      await result.current.addTrack(track, user);
+    });
+    await waitFor(() => expect(result.current.room?.current).toBeTruthy());
     await act(async () => {
       await result.current.addTrack(track, user);
       await result.current.addTrack(track, { uid: 'u2', displayName: 'Ben' } as User);
@@ -205,6 +210,10 @@ describe('useRoom', () => {
     });
     const code = result.current.code ?? '';
 
+    await act(async () => {
+      await result.current.addTrack(track, user);
+    });
+    await waitFor(() => expect(result.current.room?.current).toBeTruthy());
     await act(async () => {
       await result.current.addTrack(track, user);
     });

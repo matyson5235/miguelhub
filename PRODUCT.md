@@ -29,7 +29,7 @@ Fast auditioning across phone and desktop screens: listeners scrub BPM and edit 
 ## Capabilities and Constraints
 
 - Minimum 300 playable versions (30 TrackFamilies x 12 EditPresets = 360 TrackVariants).
-- Curated real-track vault: 12,569 unique meme videos plus a 1,117-track Misery × Neck Hurt overlay folder.
+- Meme-only vault: 100,000+ fictional Neck Hurt, Miguel Funk, and Misery tracks plus a curated Misery × Neck Hurt overlay folder.
 - Hybrid audio model: real-time Web Audio synthesis engine + CustomAudioSlot for local MP3/WAV/OGG files.
 - Live DJ FX Rack (speed/pitch, sub-bass boost, cathedral reverb, krush distortion, 8D auto-pan) and offline `.wav` rendering.
 - Content boundary: captures chaotic Miguel Phonk, Neck Hurt Funk, and Brainrot meme energy cleanly without racial slurs or hate speech.

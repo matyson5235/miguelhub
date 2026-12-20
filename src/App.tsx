@@ -27,6 +27,7 @@ import { useRoom } from './rooms/useRoom';
 import { db, isFirebaseConfigured } from './lib/firebase';
 import { onValue, ref, set } from 'firebase/database';
 import { RoomPanel } from './components/RoomPanel';
+import { SyntheticPreview } from './components/SyntheticPreview';
 
 function pathToLegal(pathname: string): LegalSlug | null {
   const segment = pathname.replace(/^\//, '').replace(/\/$/, '');
@@ -56,7 +57,7 @@ function useLegalRoute(): [LegalSlug | null, (slug: LegalSlug | null) => void] {
   return [legal, navigate];
 }
 
-type SortMode = 'views-desc' | 'curated' | 'title-asc' | 'title-desc' | 'artist-asc' | 'shuffle';
+type SortMode = 'created' | 'views-desc' | 'title-asc' | 'title-desc' | 'artist-asc' | 'shuffle';
 type ViewMode = 'grid' | 'folders';
 
 const VIEW_FORMAT = new Intl.NumberFormat('en', {
@@ -70,6 +71,15 @@ function formatViews(views: number): string {
 
 function viewsOf(track: Track): number {
   return TRACK_VIEWS.get(track.youtubeId) ?? -1;
+}
+
+/** Stable color seed for fictional track thumbnails. */
+function hashCode(value: string): number {
+  let h = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    h = (Math.imul(h, 31) + value.charCodeAt(i)) >>> 0;
+  }
+  return h;
 }
 
 /** Small deterministic PRNG so a shuffle order stays stable across re-renders. */
@@ -133,13 +143,17 @@ function YTModal({ track, onClose }: { track: Track; onClose: () => void }) {
           <p className="modal-artist">{track.artist}</p>
         </div>
         <div className="embed-wrap">
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
-            title={track.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            loading="lazy"
-          />
+          {track.synthetic ? (
+            <SyntheticPreview track={track} />
+          ) : (
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${track.youtubeId}?autoplay=1&playsinline=1&rel=0&modestbranding=1`}
+              title={track.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              loading="lazy"
+            />
+          )}
         </div>
         <div className="modal-tags">
           {track.tags.map((t) => (
@@ -181,23 +195,35 @@ function TrackCard({
             onPlay(track);
           }}
         >
-          <img
-            src={`https://i.ytimg.com/vi_webp/${track.youtubeId}/mqdefault.webp`}
-            alt=""
-            width={320}
-            height={180}
-            loading={priority === 'lazy' ? 'lazy' : 'eager'}
-            fetchPriority={
-              priority === 'high' ? 'high' : priority === 'auto' ? 'auto' : 'low'
-            }
-            decoding="async"
-            onError={(e) => {
-              const img = e.currentTarget;
-              if (img.dataset.fallback) return;
-              img.dataset.fallback = '1';
-              img.src = `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`;
-            }}
-          />
+          {track.synthetic ? (
+            <div
+              className="card-thumb-synth"
+              aria-hidden="true"
+              style={{
+                background: `linear-gradient(135deg, hsl(${hashCode(track.id) % 360} 65% 24%), hsl(${(hashCode(track.id) >>> 5) % 360} 70% 8%))`,
+              }}
+            >
+              <span>{track.title.split(' ')[0]}</span>
+            </div>
+          ) : (
+            <img
+              src={`https://i.ytimg.com/vi_webp/${track.youtubeId}/mqdefault.webp`}
+              alt=""
+              width={320}
+              height={180}
+              loading={priority === 'lazy' ? 'lazy' : 'eager'}
+              fetchPriority={
+                priority === 'high' ? 'high' : priority === 'auto' ? 'auto' : 'low'
+              }
+              decoding="async"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.fallback) return;
+                img.dataset.fallback = '1';
+                img.src = `https://i.ytimg.com/vi/${track.youtubeId}/mqdefault.jpg`;
+              }}
+            />
+          )}
           <span className="card-play-btn" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="5,3 19,12 5,21" />
@@ -419,7 +445,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const [sortBy, setSortBy] = useState<SortMode>('views-desc');
+  const [sortBy, setSortBy] = useState<SortMode>('created');
   const [shuffleSeed, setShuffleSeed] = useState(1);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [activeTrack, setActiveTrack] = useState<Track | null>(null);
@@ -748,12 +774,15 @@ export default function App() {
                     type="button"
                     className="play-all-btn"
                     onClick={() => {
+                      const embeddable = filtered.filter((track) => !track.synthetic);
                       setActiveTrack(null);
                       setPlayAllCap(PLAY_ALL_DEFAULT_CAP);
-                      setPlayAllTracks(filtered);
-                      setPlayAllActiveCount(Math.min(PLAY_ALL_INITIAL, filtered.length));
+                      setPlayAllTracks(embeddable);
+                      setPlayAllActiveCount(
+                        Math.min(PLAY_ALL_INITIAL, embeddable.length),
+                      );
                     }}
-                    disabled={filtered.length === 0}
+                    disabled={!filtered.some((track) => !track.synthetic)}
                     style={{ touchAction: 'manipulation' }}
                   >
                     Play All
@@ -771,8 +800,8 @@ export default function App() {
                     }}
                     aria-label="Sort tracks"
                   >
+                    <option value="created">Created Order</option>
                     <option value="views-desc">Most Viewed</option>
-                    <option value="curated">Curated Order</option>
                     <option value="title-asc">Title A–Z</option>
                     <option value="title-desc">Title Z–A</option>
                     <option value="artist-asc">Artist A–Z</option>

@@ -24,8 +24,9 @@ This repo no longer builds the WiX MSI. The MSI path is on hold. The current del
 
 ## Catalog
 
-The vault ships 12,569 unique meme tracks plus a dedicated **Misery × Neck Hurt** crate
-(1,117 tracks, starting with z7's `MISERY + (SLOWED) NECK HURT REMIX`). The crate is an overlay:
+The vault ships 100,000+ fictional meme tracks (Neck Hurt, Miguel Funk, Misery and close
+variants) plus a dedicated **Misery × Neck Hurt** crate (starting with z7's
+`MISERY + (SLOWED) NECK HURT REMIX`). The crate is an overlay:
 tracks stay in their original genre folder and also surface in `src/data/curated-folders.ts`, so no
 video is listed twice.
 

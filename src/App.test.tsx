@@ -4,10 +4,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import { TRACKS } from './data/tracks';
 import { TRACK_VIEWS } from './data/track-views';
+import { GENERATED_MEME_TRACKS } from './data/generated-meme-tracks';
 
 describe('App', () => {
   beforeEach(() => {
     window.history.pushState({}, '', '/');
+  });
+
+  it('ships at least 100,000 fictional meme tracks', () => {
+    expect(GENERATED_MEME_TRACKS.length).toBeGreaterThanOrEqual(100_000);
+    expect(TRACKS.length).toBeGreaterThanOrEqual(100_000);
   });
 
   it('renders the site header', () => {
@@ -31,15 +37,14 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     const folderNav = () => within(screen.getByRole('navigation', { name: 'Filter by folder' }));
-    expect(folderNav().getByRole('button', { name: /Phonk & Hardtekk/i })).toBeTruthy();
-    expect(folderNav().getByRole('button', { name: /Brainrot & Trollge/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /Misery & Pupsies/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /^Neck Hurt/i })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /^Funk & Montagem/i }));
 
-    expect(folderNav().queryByRole('button', { name: /Phonk & Hardtekk/i })).toBeNull();
-    expect(folderNav().queryByRole('button', { name: /Brainrot & Trollge/i })).toBeNull();
+    expect(folderNav().queryByRole('button', { name: /Misery & Pupsies/i })).toBeNull();
     expect(folderNav().getByRole('button', { name: /Miguel Funk/i })).toBeTruthy();
-    expect(folderNav().getByRole('button', { name: /Neck Hurt/i })).toBeTruthy();
+    expect(folderNav().getByRole('button', { name: /^Neck Hurt/i })).toBeTruthy();
   });
 
   it('filters the catalog with a speed sub-chip', async () => {
@@ -120,10 +125,24 @@ describe('App', () => {
     expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 
-  it('sorts the vault by YouTube views by default', () => {
+  it('sorts the vault by created order by default', () => {
     render(<App />);
 
-    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'views-desc');
+    expect(screen.getByLabelText('Sort tracks')).toHaveProperty('value', 'created');
+
+    const firstTrack = TRACKS[0];
+    const firstCard = screen.getAllByTestId('track-card')[0];
+
+    expect(
+      within(firstCard).getByRole('button', { name: `Play ${firstTrack.title}` }),
+    ).toBeTruthy();
+  });
+
+  it('can still sort by YouTube views when chosen', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.selectOptions(screen.getByLabelText('Sort tracks'), 'views-desc');
 
     const mostViewed = [...TRACKS].sort(
       (a, b) => (TRACK_VIEWS.get(b.youtubeId) ?? -1) - (TRACK_VIEWS.get(a.youtubeId) ?? -1),
