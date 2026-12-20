@@ -211,6 +211,33 @@ describe('useRoom', () => {
     expect((stored.members as Record<string, { name: string }>).u1.name).toBe('Ana');
   });
 
+  it('prefers room JBKGH over newer rooms when it exists', async () => {
+    fake.reset();
+    await fake.set(
+      { path: 'rooms/JBKGH' },
+      {
+        hostUid: 'u2',
+        hostName: 'Main',
+        createdAt: 50,
+        members: { u2: { name: 'Main', joinedAt: 1 } },
+      },
+    );
+    await fake.set(
+      { path: 'rooms/NEWER' },
+      {
+        hostUid: 'u3',
+        hostName: 'New',
+        createdAt: 200,
+        members: { u3: { name: 'New', joinedAt: 2 } },
+      },
+    );
+
+    const { result } = renderHook(() => useRoom(user));
+
+    await waitFor(() => expect(result.current.status).toBe('in-room'));
+    expect(result.current.code).toBe('JBKGH');
+  });
+
   it('auto-joins the newest room when a user signs in', async () => {
     fake.reset();
     await fake.set(

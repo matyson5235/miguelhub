@@ -54,6 +54,8 @@ function toItem(track: Track, user: User): RoomItem {
 }
 
 const STORAGE_KEY = 'miguelhub.roomCode';
+/** Room the app joins by default when it exists. */
+const PREFERRED_ROOM = 'JBKGH';
 
 export function useRoom(user: User | null = null): RoomApi {
   const [code, setCode] = useState<string | null>(null);
@@ -287,16 +289,24 @@ export function useRoom(user: User | null = null): RoomApi {
       let target: string | null = null;
       if (db) {
         try {
-          const snapshot = await get(
-            query(ref(db, 'rooms'), orderByChild('createdAt'), limitToLast(1)),
-          );
-          const value = snapshot.val() as Record<string, unknown> | null;
-          const keys = value ? Object.keys(value) : [];
-          if (keys.length) target = keys[keys.length - 1];
+          const preferred = await get(ref(db, `rooms/${PREFERRED_ROOM}`));
+          if (preferred.exists()) target = PREFERRED_ROOM;
         } catch {
-          // The latest-room lookup needs the deployed database rules; fall back
-          // to the last room saved on this device.
           target = null;
+        }
+        if (!target) {
+          try {
+            const snapshot = await get(
+              query(ref(db, 'rooms'), orderByChild('createdAt'), limitToLast(1)),
+            );
+            const value = snapshot.val() as Record<string, unknown> | null;
+            const keys = value ? Object.keys(value) : [];
+            if (keys.length) target = keys[keys.length - 1];
+          } catch {
+            // The latest-room lookup needs the deployed database rules; fall back
+            // to the last room saved on this device.
+            target = null;
+          }
         }
       }
       if (!target) {

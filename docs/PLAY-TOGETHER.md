@@ -12,9 +12,9 @@ app keeps the session on disk and restores it at every launch, so you stay
 signed in across restarts. Rooms use the Firebase Realtime Database, so no server
 is needed: the site stays a static Vercel deploy.
 
-When you sign in, the app looks up the newest room (by `createdAt`) and joins
-it automatically. If that lookup fails, it tries the last room saved on this
-device. After you leave a room in the same session, the app does not join it
+When you sign in, the app joins room `JBKGH` automatically when that room
+exists. Otherwise it looks up the newest room (by `createdAt`). If that lookup
+fails, it tries the last room saved on this device. After you leave a room in the same session, the app does not join it
 again.
 
 ## What you must set up once

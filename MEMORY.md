@@ -39,8 +39,8 @@ Later commits on `main`:
 All three items below were fixed for desktop 1.0.2: desktop auth now starts at
 launch and saves persistence to IndexedDB/localStorage, the webview uses an
 explicit persistent data folder, a second launch exits instead of moving to a
-new port, the app auto-joins the newest room (rules allow the `rooms` query and
-index `createdAt`), and the media iframes stay rendered off-screen so audio
+new port, the app auto-joins room `JBKGH` when it exists, else the newest room (rules
+allow the `rooms` query and index `createdAt`), and the media iframes stay rendered off-screen so audio
 plays while the video panel is collapsed. Firebase auth pages stay inside the
 webview instead of opening a blank page in the system browser. Rules were
 deployed and 1.0.2 Linux/Windows packages were built.
