@@ -47,9 +47,9 @@ cargo build --release
 
 | Platform | Command (from repo root) | Output |
 | --- | --- | --- |
-| Linux | `rust-app/packaging/linux/build-deb.sh` | `release/MiguelHub-1.0.0-linux-x64.deb` |
-| Windows | `rust-app/packaging/windows/build-installer.sh` | `release/MiguelHub-1.0.0-windows-x64-setup.exe` |
-| macOS | `rust-app/packaging/macos/build-dmg.sh` | `release/MiguelHub-1.0.0-macos-<arch>.dmg` |
+| Linux | `rust-app/packaging/linux/build-deb.sh` | `release/MiguelHub-1.0.1-linux-x64.deb` |
+| Windows | `rust-app/packaging/windows/build-installer.sh` | `release/MiguelHub-1.0.1-windows-x64-setup.exe` |
+| macOS | `rust-app/packaging/macos/build-dmg.sh` | `release/MiguelHub-1.0.1-macos-<arch>.dmg` |
 
 On Linux the Windows installer script cross-compiles with
 `x86_64-pc-windows-gnu` + `mingw-w64` + `nsis`. On Windows run it from Git
@@ -58,7 +58,7 @@ Bash after `cargo build --release` (or let the script build).
 Install on Linux:
 
 ```sh
-sudo apt install ./release/MiguelHub-1.0.0-linux-x64.deb
+sudo apt install ./release/MiguelHub-1.0.1-linux-x64.deb
 miguelhub-desktop
 ```
 
@@ -76,6 +76,6 @@ git history, so the repository stays small and git-lfs is not needed. Repo size
 before packaging is around 9 MB, well under GitHub's 100 MB file limit.
 
 ```sh
-git tag desktop-v1.0.0
-git push origin desktop-v1.0.0
+git tag desktop-v1.0.1
+git push origin desktop-v1.0.1
 ```

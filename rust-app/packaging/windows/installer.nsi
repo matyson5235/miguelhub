@@ -8,7 +8,7 @@ ManifestDPIAware true
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.0"
+  !define VERSION "1.0.1"
 !endif
 !ifndef SOURCE_EXE
   !define SOURCE_EXE "target\release\miguelhub-desktop.exe"
@@ -65,8 +65,8 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !insertmacro MUI_LANGUAGE "English"
 
 Function IsWebView2Installed
-  ; $0 becomes "1" when the WebView2 Runtime is registered. Check the 64-bit
-  ; view, WOW6432Node, and per-user locations that Microsoft documents.
+  ; $0 becomes "1" when the WebView2 Runtime is registered or its
+  ; msedgewebview2.exe exists in a standard per-user/system install folder.
   StrCpy $0 ""
   SetRegView 64
   ReadRegStr $1 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
@@ -78,6 +78,35 @@ Function IsWebView2Installed
   StrCmp $1 "" 0 webview2_found
   ReadRegStr $1 HKCU "Software\Microsoft\EdgeUpdate\Clients\${WEBVIEW2_CLIENT_GUID}" "pv"
   StrCmp $1 "" 0 webview2_found
+
+  ; Some installs register under a different EdgeUpdate view or the registry
+  ; entry is missing, so also check the actual runtime folders.
+  FindFirst $R0 $R1 "$LOCALAPPDATA\Microsoft\EdgeWebView\Application\*"
+  webview2_local_loop:
+    StrCmp $R1 "" webview2_local_done
+    IfFileExists "$LOCALAPPDATA\Microsoft\EdgeWebView\Application\$R1\msedgewebview2.exe" webview2_found
+    FindNext $R0 $R1
+    Goto webview2_local_loop
+  webview2_local_done:
+    FindClose $R0
+
+  FindFirst $R0 $R1 "$PROGRAMFILES32\Microsoft\EdgeWebView\Application\*"
+  webview2_x86_loop:
+    StrCmp $R1 "" webview2_x86_done
+    IfFileExists "$PROGRAMFILES32\Microsoft\EdgeWebView\Application\$R1\msedgewebview2.exe" webview2_found
+    FindNext $R0 $R1
+    Goto webview2_x86_loop
+  webview2_x86_done:
+    FindClose $R0
+
+  FindFirst $R0 $R1 "$PROGRAMFILES64\Microsoft\EdgeWebView\Application\*"
+  webview2_x64_loop:
+    StrCmp $R1 "" webview2_x64_done
+    IfFileExists "$PROGRAMFILES64\Microsoft\EdgeWebView\Application\$R1\msedgewebview2.exe" webview2_found
+    FindNext $R0 $R1
+    Goto webview2_x64_loop
+  webview2_x64_done:
+    FindClose $R0
   Return
 
 webview2_found:
@@ -96,6 +125,7 @@ Function .onInit
   SetOutPath "$PLUGINSDIR"
   File /oname=$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe "${WEBVIEW2_BOOTSTRAPPER}"
   ExecWait '"$PLUGINSDIR\MicrosoftEdgeWebview2Setup.exe" /silent /install' $2
+  Sleep 500
   Call IsWebView2Installed
   StrCmp $0 "1" webview2_ok
 
@@ -116,6 +146,9 @@ Section "Miguel Hub" SecMain
   SetOutPath "$INSTDIR"
   File "${SOURCE_EXE}"
   File "${WEBVIEW2_LOADER}"
+  ; Keep the bootstrapper next to the app so a missing runtime can also be
+  ; installed automatically on first launch.
+  File /oname=MicrosoftEdgeWebview2Setup.exe "${WEBVIEW2_BOOTSTRAPPER}"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -143,6 +176,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\${APP_EXE}"
   Delete "$INSTDIR\WebView2Loader.dll"
+  Delete "$INSTDIR\MicrosoftEdgeWebview2Setup.exe"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
 

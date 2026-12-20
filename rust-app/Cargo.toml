@@ -1,6 +1,6 @@
 [package]
 name = "miguelhub-desktop"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 description = "Miguel Hub desktop app — the meme, brainrot and funk vault in a native window"
 license = "MIT"

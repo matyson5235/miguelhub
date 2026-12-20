@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { DesktopAuth, isDesktopAuthRoute } from './desktop/DesktopAuth';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ensureFirebase, isFirebaseConfigured } from './lib/firebase';
 import './styles/global.css';
@@ -12,7 +13,7 @@ function renderApp(key: string) {
   root.render(
     <StrictMode>
       <ErrorBoundary key={key}>
-        <App />
+        {isDesktopAuthRoute() ? <DesktopAuth /> : <App />}
       </ErrorBoundary>
     </StrictMode>,
   );

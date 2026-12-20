@@ -4,9 +4,10 @@ Listen to the same track with another person. One person creates a room, the
 other joins with the room code. Both can add tracks to the shared queue and both
 can play, pause and skip.
 
-On the website you can sign in with Google or continue as a guest. The desktop
-app signs you in as a guest automatically, because embedded webviews cannot open
-the Google sign-in popup. Rooms use the Firebase Realtime Database, so no server
+On the website you can sign in with Google (with a redirect fallback when a
+browser blocks the popup) or continue as a guest. In the desktop app, **Sign in
+with Google** opens the sign-in bridge page in your normal browser, then hands
+the session back to the app; **Continue as guest** still works too. Rooms use the Firebase Realtime Database, so no server
 is needed: the site stays a static Vercel deploy.
 
 ## What you must set up once
@@ -49,7 +50,7 @@ that sign-in is not set up.
   tracks who started which track and when.
 - `src/components/SyncedPlayer.tsx` plays the room track with the YouTube
   player and seeks to the shared position when it drifts by more than 2 seconds.
-- `src/components/RoomPanel.tsx` is the panel on the right.
+- `src/components/RoomPanel.tsx` is the compact bottom dock with the shared video, queue and room code.
 
 Room data lives in `rooms/<CODE>`:
 

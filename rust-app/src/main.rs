@@ -77,14 +77,141 @@ fn main() {
         let mut message = format!("{APP_NAME}: {error}");
         let text = message.to_ascii_lowercase();
         if text.contains("webview2") {
-            message.push_str(
-                "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
-            );
+            #[cfg(target_os = "windows")]
+            {
+                if let Some(folder) = find_webview2_runtime() {
+                    message.push_str(&format!(
+                        "\n\nA WebView2 Runtime was found at {}, but it could not start. Re-run the Miguel Hub installer to repair the app, or install the latest Microsoft Edge WebView2 Runtime.",
+                        folder.display()
+                    ));
+                } else {
+                    message.push_str(
+                        "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
+                    );
+                }
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                message.push_str(
+                    "\n\nInstall the Microsoft Edge WebView2 Runtime, then open Miguel Hub again.",
+                );
+            }
         }
         eprintln!("{message}");
         #[cfg(target_os = "windows")]
         show_windows_error(&message);
         std::process::exit(1);
+    }
+}
+
+/// Locate an installed Microsoft Edge WebView2 Runtime so the app can point
+/// the loader at it directly. This also works for per-user installs that older
+/// registry-only checks can miss.
+#[cfg(target_os = "windows")]
+fn find_webview2_runtime() -> Option<PathBuf> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Some(existing) = env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER") {
+        let path = PathBuf::from(existing);
+        if path.join("msedgewebview2.exe").is_file() {
+            return Some(path);
+        }
+    }
+    if let Some(local) = env::var_os("LOCALAPPDATA") {
+        roots.push(
+            PathBuf::from(local)
+                .join("Microsoft")
+                .join("EdgeWebView")
+                .join("Application"),
+        );
+    }
+    for key in [
+        "ProgramFiles(x86)",
+        "ProgramFiles",
+        "PROGRAMFILES(X86)",
+        "PROGRAMFILES",
+    ] {
+        if let Some(base) = env::var_os(key) {
+            let root = PathBuf::from(base)
+                .join("Microsoft")
+                .join("EdgeWebView")
+                .join("Application");
+            if !roots.iter().any(|candidate| candidate == &root) {
+                roots.push(root);
+            }
+        }
+    }
+
+    let mut best: Option<(Vec<u64>, PathBuf)> = None;
+    for root in roots {
+        let Ok(entries) = fs::read_dir(&root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.join("msedgewebview2.exe").is_file() {
+                continue;
+            }
+            let version: Vec<u64> = entry
+                .file_name()
+                .to_string_lossy()
+                .split('.')
+                .map_while(|part| part.parse::<u64>().ok())
+                .collect();
+            if best.as_ref().is_none_or(|(current, _)| version > *current) {
+                best = Some((version, path));
+            }
+        }
+    }
+    best.map(|(_, path)| path)
+}
+
+#[cfg(target_os = "windows")]
+fn run_webview2_bootstrapper(path: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+
+    let status = std::process::Command::new(path)
+        .args(["/silent", "/install"])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .status()
+        .map_err(|error| format!("could not run {}: {error}", path.display()))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "WebView2 bootstrapper exited with {}",
+            status.code().unwrap_or(-1)
+        ))
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn prepare_windows_webview2() {
+    if let Some(folder) = find_webview2_runtime() {
+        env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", folder);
+        return;
+    }
+
+    // Fall back to the bootstrapper installed next to the executable and
+    // install the Evergreen runtime per-user, then retry detection.
+    let Some(exe_dir) = env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+    else {
+        return;
+    };
+    for name in [
+        "MicrosoftEdgeWebview2Setup.exe",
+        "MicrosoftEdgeWebView2Setup.exe",
+    ] {
+        let bootstrapper = exe_dir.join(name);
+        if !bootstrapper.is_file() {
+            continue;
+        }
+        let _ = run_webview2_bootstrapper(&bootstrapper);
+        if let Some(folder) = find_webview2_runtime() {
+            env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", folder);
+            return;
+        }
     }
 }
 
@@ -145,6 +272,9 @@ fn run() -> AppResult<()> {
     if smoke_test {
         return smoke_test_assets();
     }
+
+    #[cfg(target_os = "windows")]
+    prepare_windows_webview2();
 
     run_gui()
 }

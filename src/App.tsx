@@ -401,10 +401,10 @@ export default function App() {
                 <button
                   type="button"
                   className="auth-chip"
-                  onClick={() => void (auth.desktop ? auth.signInAsGuest() : auth.signIn())}
+                  onClick={() => void auth.signIn()}
                   style={{ touchAction: 'manipulation' }}
                 >
-                  {auth.desktop ? 'Play as guest' : 'Sign in'}
+                  {auth.desktop ? 'Sign in with Google' : 'Sign in'}
                 </button>
               ))}
             <button
