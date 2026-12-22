@@ -1,9 +1,9 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-function firebaseRuntimeConfig(env: Record<string, string>): Plugin {
+function runtimeConfigs(env: Record<string, string>): Plugin {
   return {
-    name: 'firebase-runtime-config',
+    name: 'runtime-configs',
     generateBundle() {
       const config = {
         apiKey: env.VITE_FIREBASE_API_KEY,
@@ -19,6 +19,14 @@ function firebaseRuntimeConfig(env: Record<string, string>): Plugin {
           source: JSON.stringify(config),
         });
       }
+      const spotifyClientId = env.VITE_SPOTIFY_CLIENT_ID?.trim();
+      if (spotifyClientId) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'spotify-config.json',
+          source: JSON.stringify({ clientId: spotifyClientId }),
+        });
+      }
     },
   };
 }
@@ -26,6 +34,6 @@ function firebaseRuntimeConfig(env: Record<string, string>): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
-    plugins: [react(), firebaseRuntimeConfig(env)],
+    plugins: [react(), runtimeConfigs(env)],
   };
 });

@@ -226,4 +226,46 @@ describe('App', () => {
     expect(screen.queryByRole('region', { name: 'Shared favorites' })).toBeNull();
     expect(window.location.search).not.toContain('favorites=');
   });
+
+  it('opens the Spotify export dialog from a track card with setup guidance when unconfigured', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    const exportButton = within(firstCard).getByRole('button', {
+      name: /^Export .* to Spotify$/,
+    });
+    await user.click(exportButton);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Export to Spotify' });
+    expect(
+      await within(dialog).findByText(/Spotify export needs a free Spotify Developer app client ID/),
+    ).toBeTruthy();
+    expect(within(dialog).getByText(/redirect URI exactly/i)).toBeTruthy();
+    expect(within(dialog).getByText(/VITE_SPOTIFY_CLIENT_ID/)).toBeTruthy();
+    expect(screen.queryByTestId('player-dock')).toBeNull();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close Spotify export' }));
+    expect(screen.queryByRole('dialog', { name: 'Export to Spotify' })).toBeNull();
+  });
+
+  it('offers Spotify export for favorites and shared favorites', async () => {
+    const user = userEvent.setup();
+    const track = REAL_TRACKS[0];
+    window.history.pushState({}, '', `/?favorites=${encodeURIComponent(track.id)}`);
+    render(<App />);
+
+    const shared = screen.getByRole('region', { name: 'Shared favorites' });
+    await user.click(within(shared).getByRole('button', { name: 'Export to Spotify' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Export to Spotify' });
+    expect(within(dialog).getByText(/1 track · creates a playlist/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Close Spotify export' }));
+
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    await user.click(
+      within(firstCard).getByRole('button', { name: `Add ${track.title} to favorites` }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Export favorites to Spotify' }));
+    dialog = await screen.findByRole('dialog', { name: 'Export to Spotify' });
+    expect(within(dialog).getByText(/1 track · creates a playlist/)).toBeTruthy();
+  });
 });

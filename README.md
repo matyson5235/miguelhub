@@ -45,3 +45,11 @@ npm run catalog:validate        # report off-vibe entries across the whole catal
 ```
 
 Growth plan and the meme-only gate: [docs/ADDING-10K-TRACKS.md](docs/ADDING-10K-TRACKS.md).
+
+## Sharing & Spotify export
+
+Favorites can be shared with a link (`?favorites=...`) from the toolbar. Any
+track card, your favorites list, or a shared favorites list can be exported to a
+new Spotify playlist. Spotify login uses PKCE and needs a public Spotify
+Developer client ID in `VITE_SPOTIFY_CLIENT_ID` (or a runtime
+`spotify-config.json`); see [docs/SPOTIFY-EXPORT.md](docs/SPOTIFY-EXPORT.md).

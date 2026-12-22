@@ -8,6 +8,7 @@ interface TrackCardProps {
   onPlay: (track: Track) => void;
   favorite: boolean;
   onToggleFavorite: (id: string) => void;
+  onExportSpotify?: (track: Track) => void;
   priority?: 'high' | 'auto' | 'lazy';
   active?: boolean;
 }
@@ -21,6 +22,7 @@ export const TrackCard = memo(function TrackCard({
   onPlay,
   favorite,
   onToggleFavorite,
+  onExportSpotify,
   priority = 'lazy',
   active = false,
 }: TrackCardProps) {
@@ -65,6 +67,21 @@ export const TrackCard = memo(function TrackCard({
             </svg>
           </span>
         </button>
+        {onExportSpotify && (
+          <button
+            type="button"
+            className="card-spotify-btn"
+            aria-label={`Export ${track.title} to Spotify`}
+            title="Export to Spotify"
+            onClick={(event) => {
+              event.stopPropagation();
+              onExportSpotify(track);
+            }}
+            style={{ touchAction: 'manipulation' }}
+          >
+            Spotify
+          </button>
+        )}
         <button
           type="button"
           className={`fav-btn ${favorite ? 'fav-btn-active' : ''}`}

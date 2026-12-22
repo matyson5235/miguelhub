@@ -18,6 +18,7 @@ import {
 import { useAuth } from './auth/useAuth';
 import { useRoom } from './rooms/useRoom';
 import { useFavorites } from './hooks/useFavorites';
+import { useSpotify } from './hooks/useSpotify';
 import { useProfile } from './account/useProfile';
 import { useCatalogFilters } from './hooks/useCatalogFilters';
 import { isStorageBlocked, useOnlineStatus } from './hooks/useOnlineStatus';
@@ -35,9 +36,11 @@ import {
   readSharedFavorites,
   removeSharedFavoritesParam,
 } from './lib/favoritesShare';
+import { sanitizePlaylistName } from './lib/spotifyExport';
 import { RoomPanel } from './components/RoomPanel';
 import { AccountPanel } from './components/AccountPanel';
 import { PlayerDock } from './components/PlayerDock';
+import { SpotifyExportDialog } from './components/SpotifyExportDialog';
 import { TrackCard } from './components/TrackCard';
 
 function pathToLegal(pathname: string): LegalSlug | null {
@@ -77,6 +80,7 @@ function FolderSection({
   onPlay,
   favorites,
   onToggleFavorite,
+  onExportSpotify,
 }: {
   folder: FolderMeta;
   tracks: Track[];
@@ -84,6 +88,7 @@ function FolderSection({
   onPlay: (t: Track) => void;
   favorites: ReadonlySet<string>;
   onToggleFavorite: (id: string) => void;
+  onExportSpotify: (t: Track) => void;
 }) {
   const total = tracks.length;
   return (
@@ -112,6 +117,7 @@ function FolderSection({
             onPlay={onPlay}
             favorite={favorites.has(t.id)}
             onToggleFavorite={onToggleFavorite}
+            onExportSpotify={onExportSpotify}
           />
         ))}
       </div>
@@ -141,6 +147,7 @@ export default function App() {
   const auth = useAuth();
   const room = useRoom(auth.user);
   const { favorites, toggleFavorite, addFavorites } = useFavorites(auth.user);
+  const spotify = useSpotify();
   const profileApi = useProfile(auth.user);
   const catalog = useCatalogFilters(favorites);
   const {
@@ -172,8 +179,13 @@ export default function App() {
   );
   const [shareNotice, setShareNotice] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [spotifyDialog, setSpotifyDialog] = useState<{
+    tracks: Track[];
+    defaultPlaylistName: string;
+  } | null>(null);
   const shareNoticeTimer = useRef<number | null>(null);
   const inRoom = room.status === 'in-room';
+  const { consumePending: consumeSpotifyPending, pending: pendingSpotifyExport } = spotify;
 
   const searchRef = useRef<HTMLInputElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -195,6 +207,48 @@ export default function App() {
         .map((ref) => resolveRef(ref)),
     [sharedFavorites],
   );
+
+  useEffect(() => {
+    if (!pendingSpotifyExport) return;
+    const tracks = pendingSpotifyExport.trackIds
+      .map((id) => refFromId(id))
+      .filter((ref): ref is TrackRef => ref !== null)
+      .map((ref) => resolveRef(ref));
+    consumeSpotifyPending();
+    if (tracks.length > 0) {
+      setSpotifyDialog({
+        tracks,
+        defaultPlaylistName: sanitizePlaylistName(pendingSpotifyExport.playlistName),
+      });
+    }
+  }, [consumeSpotifyPending, pendingSpotifyExport]);
+
+  const openSpotifyExport = useCallback((track: Track) => {
+    setSpotifyDialog({
+      tracks: [track],
+      defaultPlaylistName: sanitizePlaylistName(`Miguel Hub · ${track.title}`),
+    });
+  }, []);
+
+  const openSpotifyFavorites = useCallback(() => {
+    const tracks = [...favorites]
+      .map((id) => refFromId(id))
+      .filter((ref): ref is TrackRef => ref !== null)
+      .map((ref) => resolveRef(ref));
+    if (tracks.length === 0) return;
+    setSpotifyDialog({
+      tracks,
+      defaultPlaylistName: 'Miguel Hub Favorites',
+    });
+  }, [favorites]);
+
+  const openSpotifyShared = useCallback(() => {
+    if (sharedTracks.length === 0) return;
+    setSpotifyDialog({
+      tracks: sharedTracks,
+      defaultPlaylistName: 'Miguel Hub Shared Favorites',
+    });
+  }, [sharedTracks]);
 
   useEffect(
     () => () => {
@@ -572,6 +626,14 @@ export default function App() {
                   <div className="shared-favorites-actions">
                     <button
                       type="button"
+                      className="share-favorites-btn spotify-btn"
+                      onClick={openSpotifyShared}
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      Export to Spotify
+                    </button>
+                    <button
+                      type="button"
                       className="share-favorites-btn"
                       onClick={importSharedFavorites}
                       style={{ touchAction: 'manipulation' }}
@@ -601,6 +663,7 @@ export default function App() {
                       onPlay={handleCardPlay}
                       favorite={favorites.has(track.id)}
                       onToggleFavorite={toggleFavorite}
+                      onExportSpotify={openSpotifyExport}
                       priority={index < 4 ? 'auto' : 'lazy'}
                       active={track.id === activeTrackId}
                     />
@@ -681,15 +744,27 @@ export default function App() {
               </span>
               <div className="toolbar-controls">
                 {favorites.size > 0 && (
-                  <button
-                    type="button"
-                    className="share-favorites-btn"
-                    onClick={() => void shareFavoritesLink()}
-                    title="Copy a link to your favorites"
-                    style={{ touchAction: 'manipulation' }}
-                  >
-                    {shareNotice ?? `Share favorites (${favorites.size})`}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="share-favorites-btn spotify-btn"
+                      onClick={openSpotifyFavorites}
+                      aria-label="Export favorites to Spotify"
+                      title="Create a Spotify playlist from your favorites"
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      Spotify ({favorites.size})
+                    </button>
+                    <button
+                      type="button"
+                      className="share-favorites-btn"
+                      onClick={() => void shareFavoritesLink()}
+                      title="Copy a link to your favorites"
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      {shareNotice ?? `Share favorites (${favorites.size})`}
+                    </button>
+                  </>
                 )}
                 <label className="sort-label">
                   <span>Sort</span>
@@ -730,6 +805,7 @@ export default function App() {
                     onPlay={handleCardPlay}
                     favorites={favorites}
                     onToggleFavorite={toggleFavorite}
+                    onExportSpotify={openSpotifyExport}
                   />
                 ))}
               </div>
@@ -745,6 +821,7 @@ export default function App() {
                         onPlay={handleCardPlay}
                         favorite={favorites.has(track.id)}
                         onToggleFavorite={toggleFavorite}
+                        onExportSpotify={openSpotifyExport}
                         priority={index === 0 ? 'high' : index < 4 ? 'auto' : 'lazy'}
                         active={track.id === activeTrackId}
                       />
@@ -818,6 +895,17 @@ export default function App() {
           onEnded={handleEnded}
           onToggleExpand={toggleExpand}
           onClose={closePlayer}
+          onExportSpotify={openSpotifyExport}
+        />
+      )}
+
+      {spotifyDialog && !legal && (
+        <SpotifyExportDialog
+          key={`${spotifyDialog.tracks.length}:${spotifyDialog.tracks[0]?.id ?? ''}:${spotifyDialog.defaultPlaylistName}`}
+          tracks={spotifyDialog.tracks}
+          defaultPlaylistName={spotifyDialog.defaultPlaylistName}
+          spotify={spotify}
+          onClose={() => setSpotifyDialog(null)}
         />
       )}
     </>

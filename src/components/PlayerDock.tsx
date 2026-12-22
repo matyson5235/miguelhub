@@ -14,6 +14,7 @@ interface PlayerDockProps {
   onEnded: () => void;
   onToggleExpand: () => void;
   onClose: () => void;
+  onExportSpotify?: (track: Track) => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export function PlayerDock({
   onEnded,
   onToggleExpand,
   onClose,
+  onExportSpotify,
 }: PlayerDockProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const currentRef = queue[index];
@@ -243,14 +245,26 @@ export function PlayerDock({
                 'End of queue'
               )}
             </p>
-            <a
-              className="player-external"
-              href={`https://www.youtube.com/watch?v=${track.youtubeId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open on YouTube ↗
-            </a>
+            <div className="player-dock-links">
+              {onExportSpotify && (
+                <button
+                  type="button"
+                  className="player-external player-export-btn"
+                  onClick={() => onExportSpotify(track)}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  Export to Spotify
+                </button>
+              )}
+              <a
+                className="player-external"
+                href={`https://www.youtube.com/watch?v=${track.youtubeId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open on YouTube ↗
+              </a>
+            </div>
           </div>
           <p className="player-hint">
             Shortcuts: <kbd>Space</kbd> play/pause · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> prev/next
