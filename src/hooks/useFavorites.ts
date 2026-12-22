@@ -14,6 +14,7 @@ function isKnownTrackId(id: string): boolean {
 export interface FavoritesApi {
   favorites: ReadonlySet<string>;
   toggleFavorite: (id: string) => void;
+  addFavorites: (ids: readonly string[]) => number;
 }
 
 /**
@@ -79,6 +80,30 @@ export function useFavorites(user: User | null): FavoritesApi {
     [getStore, uid],
   );
 
+  const addFavorites = useCallback(
+    (ids: readonly string[]): number => {
+      const known = [...new Set(ids.filter(isKnownTrackId))];
+      if (known.length === 0) return 0;
+      const store = getStore();
+      const existing = new Set(store.getFavorites().filter(isKnownTrackId));
+      const added = known.filter((id) => !existing.has(id));
+      if (added.length === 0) return 0;
+      const nextIds = store.replaceFavorites([...existing, ...added]);
+      setFavorites(new Set(nextIds.filter(isKnownTrackId)));
+
+      const database = db;
+      if (uid && database) {
+        for (const id of added) {
+          void set(ref(database, `users/${uid}/favorites/${id}`), true).catch(() => {
+            // Offline writes are queued by Firebase; local state stays correct.
+          });
+        }
+      }
+      return added.length;
+    },
+    [getStore, uid],
+  );
+
   // Load favorites from Firebase for the signed-in user and mirror them locally.
   useEffect(() => {
     const database = db;
@@ -117,5 +142,5 @@ export function useFavorites(user: User | null): FavoritesApi {
     };
   }, [getStore, uid]);
 
-  return { favorites, toggleFavorite };
+  return { favorites, toggleFavorite, addFavorites };
 }

@@ -1697,6 +1697,68 @@ img { display: block; max-width: 100%; }
   color: var(--text-muted);
 }
 
+/* ─── Shared favorites ───────────────────────────────────────────────────── */
+.share-favorites-btn {
+  padding: 8px 12px;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .share-favorites-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+}
+
+.shared-favorites {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.shared-favorites-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.shared-favorites-title {
+  font-size: 18px;
+  margin-bottom: 2px;
+}
+
+.shared-favorites-sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.shared-favorites-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shared-favorites-note {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--accent-text);
+}
+
 /* ─── Source filter, active filters ──────────────────────────────────────── */
 .source-bar {
   display: flex;

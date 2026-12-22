@@ -46,6 +46,7 @@ Later commits on `main`:
 
 - `74ba9bb` Add 221 more Czech Paygorn meme songs.
 - `9271161` Add Czech Paygorn category with 59 Czech meme songs.
+- Share favorites via link: `src/lib/favoritesShare.ts` encodes valid favorite track IDs in `?favorites=...`; toolbar shows “Share favorites (N)” to copy the link; opening a link shows a “Shared favorites” section with playable cards, “Add all to my favorites” (`useFavorites.addFavorites`), and Dismiss (removes the query param). Tested in `src/lib/favoritesShare.test.ts` and `src/App.test.tsx`; typecheck, 53 tests, and build passed. Not yet included in a desktop bundle release (web-only change pushed to `main`).
 
 ## Current work / root-cause findings (fixed in desktop 1.0.2)
 

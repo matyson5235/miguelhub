@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { REAL_TRACKS } from './data/tracks';
 import { TRACK_VIEWS } from './data/track-views';
@@ -178,5 +178,52 @@ describe('App', () => {
     render(<App />);
     expect(screen.getByLabelText('Search tracks')).toHaveProperty('value', 'misery');
     expect(screen.getByRole('button', { name: 'Remove filter “misery”' })).toBeTruthy();
+  });
+
+  it('copies a shareable link for favorites', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const track = REAL_TRACKS[0];
+    render(<App />);
+
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    await user.click(
+      within(firstCard).getByRole('button', { name: `Add ${track.title} to favorites` }),
+    );
+    await user.click(screen.getByRole('button', { name: /Share favorites \(1\)/ }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const sharedUrl = String(writeText.mock.calls[0][0]);
+    expect(sharedUrl).toContain('?favorites=');
+    expect(new URL(sharedUrl).searchParams.get('favorites')).toBe(track.id);
+    expect(screen.getByRole('button', { name: 'Favorites link copied' })).toBeTruthy();
+  });
+
+  it('shows shared favorites from a link and lets the visitor import them', async () => {
+    const user = userEvent.setup();
+    const track = REAL_TRACKS[0];
+    window.history.pushState({}, '', `/?favorites=${encodeURIComponent(track.id)}`);
+    render(<App />);
+
+    const shared = screen.getByRole('region', { name: 'Shared favorites' });
+    expect(within(shared).getByRole('heading', { name: 'Shared favorites' })).toBeTruthy();
+    expect(within(shared).getByText('1 track shared with you.')).toBeTruthy();
+    expect(within(shared).getByRole('button', { name: `Play ${track.title}` })).toBeTruthy();
+
+    await user.click(within(shared).getByRole('button', { name: 'Add all to my favorites' }));
+    expect(within(shared).getByText('Added 1 favorite to your list.')).toBeTruthy();
+    await waitFor(() => {
+      const raw = window.localStorage.getItem('miguelhub:state:v1');
+      expect(raw).toBeTruthy();
+      expect(JSON.parse(raw ?? '{}').favorites).toContain(track.id);
+    });
+
+    await user.click(within(shared).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('region', { name: 'Shared favorites' })).toBeNull();
+    expect(window.location.search).not.toContain('favorites=');
   });
 });

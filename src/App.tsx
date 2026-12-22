@@ -23,12 +23,18 @@ import { useCatalogFilters } from './hooks/useCatalogFilters';
 import { isStorageBlocked, useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   TOTAL_TRACK_COUNT,
+  refFromId,
   resolveRef,
   summarizeFolders,
   trackToRef,
   type SortMode,
   type TrackRef,
 } from './catalog/catalog';
+import {
+  buildFavoritesShareUrl,
+  readSharedFavorites,
+  removeSharedFavoritesParam,
+} from './lib/favoritesShare';
 import { RoomPanel } from './components/RoomPanel';
 import { AccountPanel } from './components/AccountPanel';
 import { PlayerDock } from './components/PlayerDock';
@@ -134,7 +140,7 @@ const INITIAL_PLAYER: PlayerState = {
 export default function App() {
   const auth = useAuth();
   const room = useRoom(auth.user);
-  const { favorites, toggleFavorite } = useFavorites(auth.user);
+  const { favorites, toggleFavorite, addFavorites } = useFavorites(auth.user);
   const profileApi = useProfile(auth.user);
   const catalog = useCatalogFilters(favorites);
   const {
@@ -161,6 +167,12 @@ export default function App() {
   const [roomOpen, setRoomOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [player, setPlayer] = useState<PlayerState>(INITIAL_PLAYER);
+  const [sharedFavorites, setSharedFavorites] = useState<string[]>(() =>
+    typeof window !== 'undefined' ? readSharedFavorites(window.location.search) : [],
+  );
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const shareNoticeTimer = useRef<number | null>(null);
   const inRoom = room.status === 'in-room';
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -174,6 +186,53 @@ export default function App() {
   useEffect(() => {
     if (!auth.user && accountOpen) setAccountOpen(false);
   }, [accountOpen, auth.user]);
+
+  const sharedTracks = useMemo(
+    () =>
+      sharedFavorites
+        .map((id) => refFromId(id))
+        .filter((ref): ref is TrackRef => ref !== null)
+        .map((ref) => resolveRef(ref)),
+    [sharedFavorites],
+  );
+
+  useEffect(
+    () => () => {
+      if (shareNoticeTimer.current) window.clearTimeout(shareNoticeTimer.current);
+    },
+    [],
+  );
+
+  const shareFavoritesLink = useCallback(async () => {
+    if (favorites.size === 0) return;
+    const url = buildFavoritesShareUrl([...favorites]);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(url);
+      setShareNotice('Favorites link copied');
+      if (shareNoticeTimer.current) window.clearTimeout(shareNoticeTimer.current);
+      shareNoticeTimer.current = window.setTimeout(() => setShareNotice(null), 2500);
+    } catch {
+      window.prompt('Copy your favorites link:', url);
+    }
+  }, [favorites]);
+
+  const importSharedFavorites = useCallback(() => {
+    const added = addFavorites(sharedFavorites);
+    setImportNotice(
+      added > 0
+        ? `Added ${added} ${added === 1 ? 'favorite' : 'favorites'} to your list.`
+        : 'All of these tracks are already in your favorites.',
+    );
+  }, [addFavorites, sharedFavorites]);
+
+  const dismissSharedFavorites = useCallback(() => {
+    setSharedFavorites([]);
+    setImportNotice(null);
+    const search = removeSharedFavoritesParam(window.location.search);
+    const next = `${window.location.pathname}${search}${window.location.hash}`;
+    window.history.replaceState(window.history.state, '', next);
+  }, []);
 
   const handleCardPlay = useCallback(
     (track: Track) => {
@@ -500,6 +559,56 @@ export default function App() {
 
           {/* ── Grid ─────────────────────────────────────────────────────── */}
           <main className="grid-section" id="vault">
+            {sharedFavorites.length > 0 && (
+              <section className="shared-favorites" aria-label="Shared favorites">
+                <div className="shared-favorites-head">
+                  <div>
+                    <h2 className="shared-favorites-title">Shared favorites</h2>
+                    <p className="shared-favorites-sub">
+                      {sharedFavorites.length}{' '}
+                      {sharedFavorites.length === 1 ? 'track' : 'tracks'} shared with you.
+                    </p>
+                  </div>
+                  <div className="shared-favorites-actions">
+                    <button
+                      type="button"
+                      className="share-favorites-btn"
+                      onClick={importSharedFavorites}
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      Add all to my favorites
+                    </button>
+                    <button
+                      type="button"
+                      className="room-secondary"
+                      onClick={dismissSharedFavorites}
+                      style={{ touchAction: 'manipulation' }}
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+                {importNotice && (
+                  <p className="shared-favorites-note" role="status">
+                    {importNotice}
+                  </p>
+                )}
+                <div className="track-grid">
+                  {sharedTracks.map((track, index) => (
+                    <TrackCard
+                      key={track.id}
+                      track={track}
+                      onPlay={handleCardPlay}
+                      favorite={favorites.has(track.id)}
+                      onToggleFavorite={toggleFavorite}
+                      priority={index < 4 ? 'auto' : 'lazy'}
+                      active={track.id === activeTrackId}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
             <div className="filter-bar">
               <div className="subfilter-chips" role="group" aria-label="Filter by speed or format">
                 {SUBFILTERS.map((chip) => (
@@ -571,6 +680,17 @@ export default function App() {
                 Showing {result.total} {result.total === 1 ? 'track' : 'tracks'}
               </span>
               <div className="toolbar-controls">
+                {favorites.size > 0 && (
+                  <button
+                    type="button"
+                    className="share-favorites-btn"
+                    onClick={() => void shareFavoritesLink()}
+                    title="Copy a link to your favorites"
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    {shareNotice ?? `Share favorites (${favorites.size})`}
+                  </button>
+                )}
                 <label className="sort-label">
                   <span>Sort</span>
                   <select
