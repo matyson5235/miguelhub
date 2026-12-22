@@ -41,7 +41,9 @@ explains the setup steps instead of failing.
   `miguelhub.spotify.token.v1`; PKCE state is kept in `sessionStorage` until the
   redirect returns.
 - `src/lib/spotifyExport.ts` searches Spotify for each track, scores candidates
-  by normalized title and artist, and creates a playlist with the matches.
+  by normalized title and artist, and creates a playlist with the matches using
+  `POST /me/playlists` (the old `/users/{id}/playlists` endpoint was removed in
+  Spotify's February 2026 Web API migration) and `POST /playlists/{id}/items`.
 - `src/hooks/useSpotify.ts` and `src/components/SpotifyExportDialog.tsx` handle
   the connect flow, progress, result link, and disconnect action.
 
@@ -76,9 +78,11 @@ matches by title and artist:
   trailing slash.
 - **"Spotify export is not configured yet"**: `VITE_SPOTIFY_CLIENT_ID` was not
   set at build time and `spotify-config.json` is not being served.
-- **Playlist creation fails with 403**: the Spotify account must have accepted
-  the app's access request, and the requested scopes must be allowed on the
-  developer app.
+- **Playlist creation fails with 403**: Spotify Development Mode apps (2026
+  rules) require a Spotify Premium account for the developer, limit each app to
+  the owner plus up to five allowlisted users, and require the user to be added
+  under **User Management** in the Spotify developer dashboard. The requested
+  scopes must also be allowed on the app.
 - **Desktop app**: the embedded app loads `spotify-config.json` from
   `https://miguel-hub.online/spotify-config.json` at runtime, so the website
   needs to be deployed with the client ID. The desktop redirect URI must be

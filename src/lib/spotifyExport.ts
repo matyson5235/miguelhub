@@ -169,6 +169,14 @@ async function spotifyFetch<T>(
     if (response.status === 401) {
       throw new SpotifyApiError('Spotify session expired. Reconnect and try again.', 401);
     }
+    if (response.status === 403) {
+      throw new SpotifyApiError(
+        detail && detail.toLowerCase() !== 'forbidden'
+          ? detail
+          : 'Spotify refused this action (403). In Development Mode, playlist export is limited to the app owner (Premium) and up to five allowlisted users.',
+        403,
+      );
+    }
     throw new SpotifyApiError(
       detail || `Spotify request failed (${response.status}).`,
       response.status,
@@ -240,24 +248,19 @@ export function sanitizePlaylistName(name: string, fallback = 'Miguel Hub playli
   return cleaned || fallback;
 }
 
-async function getSpotifyUserId(token: string, fetchImpl: typeof fetch): Promise<string> {
-  const me = await spotifyFetch<{ id?: string }>('/me', token, {}, fetchImpl);
-  if (!me?.id) throw new SpotifyApiError('Could not read your Spotify profile.', 500);
-  return me.id;
-}
-
 async function createPlaylist(
   token: string,
-  userId: string,
   name: string,
   isPublic: boolean,
   fetchImpl: typeof fetch,
 ): Promise<{ id: string; url: string | null }> {
+  // Spotify removed POST /users/{id}/playlists in its February 2026 API
+  // migration; playlist creation now goes through POST /me/playlists.
   const playlist = await spotifyFetch<{
     id?: string;
     external_urls?: { spotify?: string };
   }>(
-    `/users/${encodeURIComponent(userId)}/playlists`,
+    '/me/playlists',
     token,
     {
       method: 'POST',
@@ -348,8 +351,7 @@ export async function exportTracksToSpotify(
   }
 
   onProgress?.({ phase: 'creating', completed: 0, total: matched.length });
-  const userId = await getSpotifyUserId(token, fetchImpl);
-  const playlist = await createPlaylist(token, userId, playlistName, isPublic, fetchImpl);
+  const playlist = await createPlaylist(token, playlistName, isPublic, fetchImpl);
 
   const uris = matched.map(({ match }) => match.uri);
   for (let offset = 0; offset < uris.length; offset += MAX_ADD_BATCH) {

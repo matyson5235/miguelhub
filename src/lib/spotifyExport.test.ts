@@ -139,8 +139,7 @@ describe('spotifyExport', () => {
         }
         return fakeResponse({ tracks: { items: [] } });
       }
-      if (url.endsWith('/me')) return fakeResponse({ id: 'user-1' });
-      if (url.endsWith('/users/user-1/playlists')) {
+      if (url.endsWith('/me/playlists')) {
         return fakeResponse(
           {
             id: 'playlist-1',
@@ -168,7 +167,7 @@ describe('spotifyExport', () => {
     expect(result.matched.map(({ match }) => match.uri)).toEqual(['spotify:track:right']);
     expect(result.missed.map((track) => track.id)).toEqual(['track-b']);
 
-    const createCall = calls.find((call) => call.url.endsWith('/users/user-1/playlists'));
+    const createCall = calls.find((call) => call.url.endsWith('/me/playlists'));
     expect(createCall?.init?.method).toBe('POST');
     expect(JSON.parse(String(createCall?.init?.body))).toEqual({
       name: 'My Mix',
@@ -207,8 +206,7 @@ describe('spotifyExport', () => {
           },
         });
       }
-      if (url.endsWith('/me')) return fakeResponse({ id: 'user-1' });
-      if (url.endsWith('/users/user-1/playlists')) {
+      if (url.endsWith('/me/playlists')) {
         return fakeResponse({ id: 'playlist-2' }, 201);
       }
       if (url.endsWith('/playlists/playlist-2/items')) {
