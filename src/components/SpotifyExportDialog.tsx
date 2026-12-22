@@ -198,7 +198,9 @@ export function SpotifyExportDialog({
             <span>Make playlist public on Spotify</span>
           </label>
           <p className="form-help">
-            Tracks are matched automatically by title and artist. Unmatched tracks are skipped.
+            Tracks are matched automatically by title and artist, so matches may not be accurate
+            or the exact version you expect — review the playlist after export. Unmatched tracks
+            are skipped.
           </p>
           <div className="account-actions">
             <button
@@ -237,6 +239,10 @@ export function SpotifyExportDialog({
               <p className="form-success" role="status">
                 Created “{result.playlistName}” with {result.matched.length} of {result.total}{' '}
                 {result.total === 1 ? 'track' : 'tracks'}.
+              </p>
+              <p className="form-help">
+                Automatic matches may not be accurate — check the playlist in Spotify before
+                sharing it.
               </p>
               {result.playlistUrl && (
                 <a

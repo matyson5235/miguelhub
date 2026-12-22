@@ -60,6 +60,10 @@ feature); the browser talks directly to Spotify's Web API.
 
 ## Matching
 
+> **Disclaimer:** Matches are found automatically by title and artist and may
+> not be accurate or may point to a different version than the one in Miguel
+> Hub. Always review the generated playlist in Spotify.
+
 Spotify does not have official IDs for most YouTube meme tracks, so export
 matches by title and artist:
 
