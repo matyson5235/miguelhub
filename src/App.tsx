@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Gem } from 'lucide-react';
+import { Gem, Search } from 'lucide-react';
 import {
   COLLECTIONS,
   FOLDER_MAP,
@@ -47,7 +47,26 @@ import { TrackCard } from './components/TrackCard';
 import { ShortsFeed } from './components/ShortsFeed';
 import { GemRoulette } from './components/GemRoulette';
 import { ScrollProgress } from './components/ScrollProgress';
+import { DailyGem } from './components/DailyGem';
+import { CommandPalette } from './components/CommandPalette';
+import { WrappedDialog } from './components/WrappedDialog';
+import { buildGemPool } from './gems/roulette';
+import { dailyGemKey, pickDailyGem } from './gems/daily';
+import {
+  clearPlayerSession,
+  loadPlayerSession,
+  savePlayerSession,
+} from './lib/playerSession';
+import {
+  loadListeningStats,
+  recordListen,
+  resetListeningStats,
+  saveListeningStats,
+  type ListeningStats,
+} from './stats/listening';
+import { resetShortsProfile } from './shorts/recommend';
 import './styles/animations.css';
+import './styles/features.css';
 
 function pathToLegal(pathname: string): LegalSlug | null {
   const segment = pathname.replace(/^\//, '').replace(/\/$/, '');
@@ -149,6 +168,16 @@ const INITIAL_PLAYER: PlayerState = {
   playToken: 0,
 };
 
+function loadInitialPlayer(): PlayerState {
+  const saved = loadPlayerSession();
+  if (!saved) return INITIAL_PLAYER;
+  return {
+    ...INITIAL_PLAYER,
+    queue: saved.queue,
+    index: saved.index,
+  };
+}
+
 export default function App() {
   const auth = useAuth();
   const room = useRoom(auth.user);
@@ -181,7 +210,10 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [shortsOpen, setShortsOpen] = useState(false);
   const [gemsOpen, setGemsOpen] = useState(false);
-  const [player, setPlayer] = useState<PlayerState>(INITIAL_PLAYER);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [wrappedOpen, setWrappedOpen] = useState(false);
+  const [stats, setStats] = useState<ListeningStats>(() => loadListeningStats());
+  const [player, setPlayer] = useState<PlayerState>(() => loadInitialPlayer());
   const [sharedFavorites, setSharedFavorites] = useState<string[]>(() =>
     typeof window !== 'undefined' ? readSharedFavorites(window.location.search) : [],
   );
@@ -197,10 +229,34 @@ export default function App() {
 
   const searchRef = useRef<HTMLInputElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const lastListenRef = useRef('');
 
   const currentRef = player.queue[player.index];
-  const activeTrackId =
-    currentRef !== undefined ? resolveRef(currentRef).id : undefined;
+  const activeTrack = currentRef !== undefined ? resolveRef(currentRef) : undefined;
+  const activeTrackId = activeTrack?.id;
+
+  const dailyKey = useMemo(() => dailyGemKey(), []);
+  const dailyGem = useMemo(() => pickDailyGem(REAL_TRACKS, dailyKey), [dailyKey]);
+  const topGemPool = useMemo(() => buildGemPool(REAL_TRACKS, { limit: 160 }), []);
+
+  // Remember the queue so a reload offers a paused "continue listening" dock.
+  useEffect(() => {
+    if (player.queue.length === 0) clearPlayerSession();
+    else savePlayerSession(player.queue, player.index);
+  }, [player.index, player.queue]);
+
+  // Count one play per fresh playToken (card click, next/prev, gem, palette).
+  useEffect(() => {
+    if (!activeTrack || player.playToken === 0) return;
+    const signature = `${player.playToken}:${activeTrack.id}`;
+    if (lastListenRef.current === signature) return;
+    lastListenRef.current = signature;
+    setStats((previous) => {
+      const next = recordListen(previous, activeTrack);
+      saveListeningStats(next);
+      return next;
+    });
+  }, [activeTrack, player.playToken]);
 
   // Close account settings if the user signs out.
   useEffect(() => {
@@ -368,6 +424,8 @@ export default function App() {
     setRoomOpen(false);
     setAccountOpen(false);
     setGemsOpen(false);
+    setPaletteOpen(false);
+    setWrappedOpen(false);
     setShortsOpen(true);
   }, []);
 
@@ -376,7 +434,27 @@ export default function App() {
     setRoomOpen(false);
     setAccountOpen(false);
     setShortsOpen(false);
+    setPaletteOpen(false);
+    setWrappedOpen(false);
     setGemsOpen(true);
+  }, []);
+
+  const openPalette = useCallback(() => {
+    setRoomOpen(false);
+    setAccountOpen(false);
+    setShortsOpen(false);
+    setGemsOpen(false);
+    setWrappedOpen(false);
+    setPaletteOpen(true);
+  }, []);
+
+  const openWrapped = useCallback(() => {
+    setRoomOpen(false);
+    setAccountOpen(false);
+    setShortsOpen(false);
+    setGemsOpen(false);
+    setPaletteOpen(false);
+    setWrappedOpen(true);
   }, []);
 
   const playGem = useCallback((track: Track, queue: readonly Track[]) => {
@@ -396,7 +474,53 @@ export default function App() {
     setGemsOpen(false);
   }, []);
 
-  // Keyboard shortcuts: "/" search, Space play/pause, Alt+←/→ prev/next.
+  const playRandomGem = useCallback(() => {
+    if (topGemPool.length === 0) return;
+    const winner = topGemPool[Math.floor(Math.random() * topGemPool.length)];
+    playGem(winner, topGemPool);
+  }, [playGem, topGemPool]);
+
+  const playFromWrapped = useCallback(
+    (track: Track) => {
+      setWrappedOpen(false);
+      handleCardPlay(track);
+    },
+    [handleCardPlay],
+  );
+
+  const handleApplyPaletteQuery = useCallback(
+    (query: string) => {
+      setCollection('all');
+      setCategory('all');
+      setSubFilter('all');
+      setViewMode('grid');
+      setQuery(query);
+    },
+    [setCategory, setCollection, setQuery, setSubFilter, setViewMode],
+  );
+
+  const handleOpenPaletteFolder = useCallback(
+    (category: Category) => {
+      const folder = FOLDER_MAP[category];
+      setCollection(folder.collection);
+      setCategory(category);
+      setViewMode('grid');
+      window.requestAnimationFrame(() => {
+        document.getElementById('vault')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      });
+    },
+    [setCategory, setCollection, setViewMode],
+  );
+
+  const handleResetShortsTaste = useCallback(() => {
+    resetShortsProfile();
+  }, []);
+
+  const handleResetStats = useCallback(() => {
+    setStats(resetListeningStats());
+  }, []);
+
+  // Keyboard shortcuts: "/" search, Ctrl/Cmd+K palette, Space play/pause, Alt+←/→ prev/next.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -407,7 +531,20 @@ export default function App() {
           target!.tagName === 'SELECT' ||
           target!.isContentEditable);
 
-      if (shortsOpen || gemsOpen) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (legal) return;
+        if (paletteOpen) {
+          setPaletteOpen(false);
+          return;
+        }
+        if (!shortsOpen && !gemsOpen && !roomOpen && !accountOpen && !wrappedOpen) {
+          openPalette();
+        }
+        return;
+      }
+
+      if (shortsOpen || gemsOpen || paletteOpen || wrappedOpen) return;
       if (event.key === '/' && !typing && !accountOpen && !roomOpen && !legal) {
         event.preventDefault();
         searchRef.current?.focus();
@@ -428,7 +565,20 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [accountOpen, gemsOpen, handleNext, handlePrev, legal, player.queue.length, roomOpen, shortsOpen, togglePlay]);
+  }, [
+    accountOpen,
+    gemsOpen,
+    handleNext,
+    handlePrev,
+    legal,
+    openPalette,
+    paletteOpen,
+    player.queue.length,
+    roomOpen,
+    shortsOpen,
+    togglePlay,
+    wrappedOpen,
+  ]);
 
   // Mobile-friendly infinite scroll; the button stays as a fallback.
   useEffect(() => {
@@ -531,6 +681,17 @@ export default function App() {
             <span>Miguel <strong>Hub</strong></span>
           </a>
           <div className="header-actions">
+            <button
+              type="button"
+              className="cmd-toggle"
+              onClick={openPalette}
+              aria-label="Open command palette"
+              title="Command palette (Ctrl+K)"
+              style={{ touchAction: 'manipulation' }}
+            >
+              <Search size={14} aria-hidden="true" />
+              <kbd className="cmd-toggle-key">Ctrl K</kbd>
+            </button>
             <button
               type="button"
               className="gem-toggle"
@@ -659,6 +820,16 @@ export default function App() {
                 <span>swipe the vault</span>
               </button>
             </div>
+            {dailyGem && (
+              <DailyGem
+                track={dailyGem}
+                dayKey={dailyKey}
+                favorite={favorites.has(dailyGem.id)}
+                onPlay={handleCardPlay}
+                onToggleFavorite={toggleFavorite}
+                onOpenRoulette={openGems}
+              />
+            )}
           </section>
 
           {/* ── Collections (tier 1) ─────────────────────────────────────── */}
@@ -943,7 +1114,19 @@ export default function App() {
       <footer className="site-footer">
         <div className="footer-row">
           <span>Miguel Hub · {TOTAL_TRACK_COUNT.toLocaleString('en')} tracks</span>
-          {!legal && <span>Click any card to play · Shortcuts: / search, Space play</span>}
+          {!legal && (
+            <span className="footer-row-actions">
+              <button
+                type="button"
+                className="footer-link-btn"
+                onClick={openWrapped}
+                style={{ touchAction: 'manipulation' }}
+              >
+                Your Wrapped
+              </button>
+              <span>Click any card to play · / search · Ctrl+K commands · Space play</span>
+            </span>
+          )}
         </div>
         {storageBlocked && (
           <p className="storage-note">
@@ -983,6 +1166,36 @@ export default function App() {
           onToggleFavorite={toggleFavorite}
           onPlayGem={playGem}
           onClose={() => setGemsOpen(false)}
+        />
+      )}
+
+      {paletteOpen && !legal && (
+        <CommandPalette
+          favoritesCount={favorites.size}
+          onClose={() => setPaletteOpen(false)}
+          onPlayTrack={handleCardPlay}
+          onApplyQuery={handleApplyPaletteQuery}
+          onOpenFolder={handleOpenPaletteFolder}
+          onOpenGem={openGems}
+          onOpenShorts={openShorts}
+          onOpenWrapped={openWrapped}
+          onRandomGem={playRandomGem}
+          onShuffle={startShuffle}
+          onClearFilters={clearFilters}
+          onToggleView={() =>
+            setViewMode(filters.viewMode === 'grid' ? 'folders' : 'grid')
+          }
+          onResetShortsTaste={handleResetShortsTaste}
+        />
+      )}
+
+      {wrappedOpen && !legal && (
+        <WrappedDialog
+          stats={stats}
+          favoritesCount={favorites.size}
+          onPlayTrack={playFromWrapped}
+          onReset={handleResetStats}
+          onClose={() => setWrappedOpen(false)}
         />
       )}
 

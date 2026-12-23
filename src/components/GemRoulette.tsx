@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { Gem, Heart, Play, RotateCcw, Sparkles, X } from 'lucide-react';
 import { FOLDER_MAP, FOLDERS, type Track } from '../data/tracks';
 import { TRACK_VIEWS } from '../data/track-views';
-import { formatViews } from '../catalog/catalog';
+import { formatViews, refFromId, resolveRef } from '../catalog/catalog';
+import {
+  clearGemHistory,
+  loadGemHistory,
+  recordGemSpin,
+  type GemSpinRecord,
+} from '../gems/history';
 import {
   GEM_WHEEL_SIZE,
   buildGemPool,
@@ -60,6 +66,7 @@ export function GemRoulette({
   const [result, setResult] = useState<{ track: Track; index: number } | null>(null);
   const [celebrateKey, setCelebrateKey] = useState(0);
   const [spinDuration, setSpinDuration] = useState(GEM_SPIN_MS);
+  const [history, setHistory] = useState<GemSpinRecord[]>(() => loadGemHistory());
 
   const rootRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
@@ -134,8 +141,9 @@ export function GemRoulette({
       setSpinning(false);
       setResult({ track: winner, index: winnerIndex });
       setCelebrateKey((key) => key + 1);
+      setHistory(recordGemSpin(winner.id, lens));
     }, duration);
-  }, [clearTimer]);
+  }, [clearTimer, lens]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -175,6 +183,28 @@ export function GemRoulette({
   const resultFolder = result ? FOLDER_MAP[result.track.category]?.label ?? result.track.category : '';
   const resultViews = result ? trackViews(result.track, TRACK_VIEWS) : -1;
   const resultLiked = result ? favorites.has(result.track.id) : false;
+
+  const historyEntries = useMemo(
+    () =>
+      history
+        .map((record) => {
+          const ref = refFromId(record.trackId);
+          return ref === null ? null : { record, track: resolveRef(ref) };
+        })
+        .filter((entry): entry is { record: GemSpinRecord; track: Track } => entry !== null),
+    [history],
+  );
+
+  const showHistoryEntry = (track: Track) => {
+    if (spinning) return;
+    const index = wheelRef.current.findIndex((item) => item.id === track.id);
+    setResult({ track, index: index >= 0 ? index : 0 });
+  };
+
+  const handleClearHistory = () => {
+    clearGemHistory();
+    setHistory([]);
+  };
 
   return (
     <div
@@ -397,6 +427,53 @@ export function GemRoulette({
                   </button>
                 </div>
               </div>
+            </div>
+          </section>
+        )}
+
+        {historyEntries.length > 0 && (
+          <section className="gem-history" aria-label="Recent gem spins" data-testid="gem-history">
+            <div className="gem-history-head">
+              <h3 className="gem-history-title">Recent spins</h3>
+              <button
+                type="button"
+                className="gem-history-clear"
+                onClick={handleClearHistory}
+                aria-label="Clear gem history"
+                style={{ touchAction: 'manipulation' }}
+              >
+                Clear
+              </button>
+            </div>
+            <div className="gem-history-list">
+              {historyEntries.slice(0, 6).map(({ record, track }) => (
+                <button
+                  key={record.trackId}
+                  type="button"
+                  className={`gem-history-item ${
+                    result?.track.id === track.id ? 'is-active' : ''
+                  }`}
+                  onClick={() => showHistoryEntry(track)}
+                  aria-label={`Show recent gem ${track.title}`}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <img
+                    className="gem-history-thumb"
+                    src={thumbUrl(track.youtubeId)}
+                    alt=""
+                    width={44}
+                    height={28}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="gem-history-meta">
+                    <span className="gem-history-name">{track.title}</span>
+                    <span className="gem-history-folder">
+                      {FOLDER_MAP[track.category]?.label ?? track.category}
+                    </span>
+                  </span>
+                </button>
+              ))}
             </div>
           </section>
         )}

@@ -764,6 +764,127 @@
 .gem-icon-btn:active { transform: scale(0.92); }
 .gem-icon-btn.is-active { color: #fbbf24; border-color: rgba(251, 191, 36, 0.55); }
 
+/* ─── Recent spin history ───────────────────────────────────────────────── */
+
+.gem-history {
+  width: 100%;
+  max-width: 620px;
+  margin-top: 20px;
+  animation: gem-fade-up 0.45s ease both;
+}
+
+.gem-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.gem-history-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.gem-history-clear {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.5);
+  padding: 3px 6px;
+  border-radius: 999px;
+  transition: color 0.15s ease, background 0.15s ease;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .gem-history-clear:hover { color: #fde047; background: rgba(251, 191, 36, 0.1); }
+}
+
+.gem-history-clear:focus-visible,
+.gem-history-item:focus-visible {
+  outline: 2px solid var(--gem-gold-bright);
+  outline-offset: 2px;
+}
+
+.gem-history-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.gem-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  text-align: left;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.14s ease;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .gem-history-item:hover {
+    border-color: rgba(251, 191, 36, 0.5);
+    background: rgba(251, 191, 36, 0.09);
+    transform: translateY(-1px);
+  }
+}
+
+.gem-history-item.is-active {
+  border-color: rgba(251, 191, 36, 0.7);
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.gem-history-thumb {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 28px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #000;
+}
+
+.gem-history-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gem-history-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gem-history-folder {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .gem-history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ─── Keyframes ─────────────────────────────────────────────────────────── */
 
 @keyframes gem-sheen {

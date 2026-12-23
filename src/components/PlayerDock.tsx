@@ -1,6 +1,20 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../data/tracks';
 import { resolveRef, viewsOf, type TrackRef } from '../catalog/catalog';
+
+const VOLUME_KEY = 'miguelhub.player.volume.v1';
+const SLEEP_OPTIONS = [15, 30, 60] as const;
+
+function loadStoredVolume(): number {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(VOLUME_KEY) : null;
+    const parsed = raw == null ? NaN : Number(raw);
+    if (Number.isFinite(parsed)) return Math.min(100, Math.max(0, Math.round(parsed)));
+  } catch {
+    // Ignore blocked storage.
+  }
+  return 80;
+}
 
 interface PlayerDockProps {
   queue: readonly TrackRef[];
@@ -42,9 +56,76 @@ export function PlayerDock({
     const nextRef = queue[index + 1];
     return nextRef !== undefined ? resolveRef(nextRef) : undefined;
   }, [index, queue]);
+  const [volume, setVolume] = useState<number>(() => loadStoredVolume());
+  const [sleepEndsAt, setSleepEndsAt] = useState<number | null>(null);
+  const [sleepLeft, setSleepLeft] = useState('');
 
   const onEndedRef = useRef(onEnded);
   onEndedRef.current = onEnded;
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+  const onTogglePlayRef = useRef(onTogglePlay);
+  onTogglePlayRef.current = onTogglePlay;
+
+  const applyVolume = (next: number) => {
+    const clamped = Math.min(100, Math.max(0, Math.round(next)));
+    setVolume(clamped);
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(clamped));
+    } catch {
+      // Ignore blocked storage.
+    }
+    try {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: 'setVolume', args: [clamped] }),
+        '*',
+      );
+    } catch {
+      // Cross-origin messaging can fail if the frame is still loading.
+    }
+  };
+
+  // Apply the remembered volume whenever a fresh embed starts.
+  useEffect(() => {
+    if (!track) return;
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const timer = window.setTimeout(() => {
+      try {
+        frame.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func: 'setVolume', args: [volume] }),
+          '*',
+        );
+      } catch {
+        // Cross-origin messaging can fail while the frame is loading.
+      }
+    }, 140);
+    return () => window.clearTimeout(timer);
+  }, [track, playToken, volume]);
+
+  // Sleep timer: tick down, then pause playback when it hits zero.
+  useEffect(() => {
+    if (sleepEndsAt == null) {
+      setSleepLeft('');
+      return;
+    }
+    const tick = () => {
+      const remaining = sleepEndsAt - Date.now();
+      if (remaining <= 0) {
+        if (playingRef.current) onTogglePlayRef.current();
+        setSleepEndsAt(null);
+        setSleepLeft('');
+        return;
+      }
+      const totalSeconds = Math.ceil(remaining / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      setSleepLeft(`${minutes}:${String(seconds).padStart(2, '0')}`);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [sleepEndsAt]);
 
   // YouTube embeds emit state changes to the parent window when enablejsapi=1.
   useEffect(() => {
@@ -219,6 +300,10 @@ export function PlayerDock({
                 }),
                 '*',
               );
+              iframeRef.current?.contentWindow?.postMessage(
+                JSON.stringify({ event: 'command', func: 'setVolume', args: [volume] }),
+                '*',
+              );
             } catch {
               // Cross-origin messaging can fail if the frame is still loading.
             }
@@ -266,8 +351,55 @@ export function PlayerDock({
               </a>
             </div>
           </div>
+          <div className="player-extras">
+            <label className="player-volume">
+              <span>Volume</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={volume}
+                onChange={(event) => applyVolume(Number(event.target.value))}
+                aria-label="Volume"
+              />
+              <span className="player-volume-value">{volume}%</span>
+            </label>
+            <div className="player-sleep" role="group" aria-label="Sleep timer">
+              <span className="player-sleep-label">Sleep</span>
+              {SLEEP_OPTIONS.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  className="player-chip"
+                  onClick={() => setSleepEndsAt(Date.now() + minutes * 60_000)}
+                  aria-label={`Sleep timer ${minutes} minutes`}
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  {minutes}m
+                </button>
+              ))}
+              {sleepEndsAt != null && (
+                <>
+                  <button
+                    type="button"
+                    className="player-chip player-chip-active"
+                    onClick={() => setSleepEndsAt(null)}
+                    aria-label="Turn off sleep timer"
+                    style={{ touchAction: 'manipulation' }}
+                  >
+                    Off
+                  </button>
+                  <span className="player-sleep-left" role="status">
+                    pausing in {sleepLeft}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
           <p className="player-hint">
-            Shortcuts: <kbd>Space</kbd> play/pause · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> prev/next
+            Shortcuts: <kbd>Space</kbd> play/pause · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> prev/next ·{' '}
+            <kbd>Ctrl</kbd>+<kbd>K</kbd> commands
           </p>
         </div>
       )}

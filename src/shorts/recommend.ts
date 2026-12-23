@@ -468,3 +468,13 @@ export function saveShortsProfile(profile: ShortsProfile): void {
     // Storage may be blocked (private mode); the session still works in memory.
   }
 }
+
+/** Forget every learned Shorts signal so the next feed starts fresh. */
+export function resetShortsProfile(): ShortsProfile {
+  try {
+    localStorage.removeItem(SHORTS_PROFILE_KEY);
+  } catch {
+    // Storage may be blocked; the in-memory profile still resets.
+  }
+  return emptyProfile();
+}

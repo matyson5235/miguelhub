@@ -204,6 +204,48 @@ export function queryCatalog(query: CatalogQuery): CatalogResult {
   return { refs, total: refs.length };
 }
 
+/* ─── Global quick search (command palette) ─────────────────────────────── */
+
+/**
+ * Ranked track matches across the whole catalog for the command palette.
+ * Exact/prefix title hits win, then artist hits, with views as a tiebreaker so
+ * popular bangers surface first among equally good matches.
+ */
+export function quickSearchTracks(query: string, limit = 8): Track[] {
+  const trimmed = query.trim().toLowerCase();
+  const tokens = tokenize(trimmed);
+  if (tokens.length === 0 || limit <= 0) return [];
+
+  const scored: { index: number; score: number; views: number }[] = [];
+  for (let index = 0; index < REAL_TRACKS.length; index += 1) {
+    if (!realMatchesQuery(index, tokens)) continue;
+    const track = REAL_TRACKS[index];
+    const title = REAL_TITLE_KEYS[index];
+    const artist = REAL_ARTIST_KEYS[index];
+    let score = 0;
+    if (title === trimmed) score += 120;
+    else if (title.startsWith(trimmed)) score += 70;
+    else if (title.includes(trimmed)) score += 35;
+    if (artist === trimmed) score += 80;
+    else if (artist.startsWith(trimmed)) score += 45;
+    else if (artist.includes(trimmed)) score += 20;
+    let tokenStarts = 0;
+    for (const token of tokens) {
+      if (title.split(/[^a-z0-9]+/).some((word) => word.startsWith(token))) tokenStarts += 1;
+    }
+    score += tokenStarts * 8;
+    scored.push({ index, score, views: viewsOf(track) });
+  }
+
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.views - a.views ||
+      REAL_TITLE_KEYS[a.index].localeCompare(REAL_TITLE_KEYS[b.index]),
+  );
+  return scored.slice(0, limit).map(({ index }) => REAL_TRACKS[index]);
+}
+
 /* ─── Folder summaries (folders view) ───────────────────────────────────── */
 
 /**

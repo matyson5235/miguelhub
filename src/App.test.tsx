@@ -299,4 +299,75 @@ describe('App', () => {
     dialog = await screen.findByRole('dialog', { name: 'Export to Spotify' });
     expect(within(dialog).getByText(/1 track · creates a playlist/)).toBeTruthy();
   });
+
+  it('shows the Daily Gem and plays it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const daily = screen.getByTestId('daily-gem');
+    const play = within(daily).getByRole('button', { name: /^Play daily gem / });
+    await user.click(play);
+
+    expect(screen.getByTestId('player-dock')).toBeTruthy();
+  });
+
+  it('opens the command palette with Ctrl+K and plays a matching track', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Command palette' });
+    const input = within(dialog).getByLabelText('Search commands or tracks');
+    await user.type(input, 'misery');
+
+    const results = within(dialog).getAllByRole('button', { name: /^Play / });
+    expect(results.length).toBeGreaterThan(0);
+    await user.click(results[0]);
+
+    expect(screen.queryByRole('dialog', { name: 'Command palette' })).toBeNull();
+    expect(screen.getByTestId('player-dock')).toBeTruthy();
+  });
+
+  it('opens Wrapped from the footer and shows local listening stats', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    await user.click(within(firstCard).getByRole('button', { name: /^Play / }));
+    await user.click(screen.getByRole('button', { name: 'Your Wrapped' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Your Miguel Wrapped' });
+    expect(within(dialog).getByText('Total plays').parentElement?.textContent).toContain('1');
+    expect(within(dialog).getByText('Most replayed')).toBeTruthy();
+    expect(within(dialog).getByText(REAL_TRACKS[0].title)).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Reset listening stats' }));
+    expect(within(dialog).getByText(/Wrapped is warming up/i)).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close Wrapped' }));
+    expect(screen.queryByRole('dialog', { name: 'Your Miguel Wrapped' })).toBeNull();
+  });
+
+  it('restores the last player queue after a reload and remembers volume', async () => {
+    const user = userEvent.setup();
+    const first = render(<App />);
+
+    const firstCard = screen.getAllByTestId('track-card')[0];
+    await user.click(within(firstCard).getByRole('button', { name: /^Play / }));
+    const dock = screen.getByTestId('player-dock');
+    await user.click(within(dock).getByRole('button', { name: 'Show video' }));
+    const volume = within(dock).getByLabelText('Volume');
+    expect(volume).toHaveProperty('value', '80');
+
+    first.unmount();
+
+    render(<App />);
+    const restored = screen.getByTestId('player-dock');
+    expect(within(restored).getByRole('button', { name: 'Play' })).toBeTruthy();
+    expect(restored.textContent).toContain(REAL_TRACKS[0].title);
+
+    await user.click(within(restored).getByRole('button', { name: 'Show video' }));
+    expect(within(restored).getByLabelText('Volume')).toHaveProperty('value', '80');
+    expect(within(restored).getByRole('group', { name: 'Sleep timer' })).toBeTruthy();
+  });
 });
