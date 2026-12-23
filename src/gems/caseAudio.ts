@@ -31,6 +31,18 @@ function getContext(): AudioContext | null {
   }
 }
 
+function resumeContext(ctx: AudioContext): void {
+  try {
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => {
+        // Context may have been closed mid-resume; ignore.
+      });
+    }
+  } catch {
+    // Ignore synchronous resume errors.
+  }
+}
+
 function tone(
   ctx: AudioContext,
   frequency: number,
@@ -59,11 +71,7 @@ function tone(
 export function playCaseTick(): void {
   const ctx = getContext();
   if (!ctx) return;
-  try {
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    // Ignore resume errors.
-  }
+  resumeContext(ctx);
   const now = ctx.currentTime;
   tone(ctx, 1650, now, 0.028, 0.022, 'square');
 }
@@ -71,11 +79,7 @@ export function playCaseTick(): void {
 export function playCaseReveal(rarity: CaseRarity): void {
   const ctx = getContext();
   if (!ctx) return;
-  try {
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    // Ignore resume errors.
-  }
+  resumeContext(ctx);
   const notes: Record<CaseRarity, number[]> = {
     milspec: [392, 523.25],
     restricted: [440, 554.37, 659.25],
@@ -105,7 +109,9 @@ export function closeCaseAudio(): void {
   audioContext = null;
   if (!ctx) return;
   try {
-    void ctx.close();
+    void ctx.close().catch(() => {
+      // Already closed or blocked; nothing left to clean up.
+    });
   } catch {
     // Already closed or blocked.
   }
