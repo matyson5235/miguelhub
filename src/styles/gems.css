@@ -1449,9 +1449,13 @@
   .gem-hint {
     animation: none !important;
   }
+  /* The case roll is the core feedback of the feature, so it stays even for
+     reduced motion — just without the motion blur and with a shorter reel. */
   .case-reel-track.is-spinning {
-    animation: none !important;
-    transform: translateX(var(--case-to, 0px)) !important;
+    animation-name: case-reel-spin !important;
+    animation-duration: var(--case-duration, 1100ms) !important;
+    animation-timing-function: cubic-bezier(0.08, 0.72, 0.1, 1) !important;
+    animation-fill-mode: both !important;
     filter: none !important;
   }
   .case-open-btn:disabled svg {

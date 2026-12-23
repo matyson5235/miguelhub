@@ -24,6 +24,7 @@ const tracks = [
 describe('GemRoulette', () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('spins the wheel, reveals a winning gem and plays it', () => {
@@ -99,6 +100,43 @@ describe('GemRoulette', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('still rolls the reel when reduced motion is requested', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    render(
+      <GemRoulette
+        tracks={tracks}
+        favorites={new Set()}
+        onToggleFavorite={vi.fn()}
+        onPlayGem={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spin the gem roulette' }));
+    const track = screen.getByTestId('gem-wheel').querySelector('.case-reel-track');
+    expect(track?.classList.contains('is-spinning')).toBe(true);
+    expect((track as HTMLElement).style.getPropertyValue('--case-duration')).toBe('1100ms');
+    expect((track as HTMLElement).style.getPropertyValue('--case-from')).not.toBe(
+      (track as HTMLElement).style.getPropertyValue('--case-to'),
+    );
+
+    act(() => {
+      vi.advanceTimersByTime(1150);
+    });
+    expect(screen.getByTestId('gem-result')).toBeTruthy();
   });
 
   it('lets the user mute and unmute case sounds', () => {

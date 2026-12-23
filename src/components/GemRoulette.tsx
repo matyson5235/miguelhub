@@ -44,7 +44,9 @@ interface GemRouletteProps {
 }
 
 export const GEM_SPIN_MS = 3400;
-const GEM_SPIN_MS_REDUCED = 350;
+// Reduced motion still gets a real reel roll, just a shorter and gentler one.
+const GEM_SPIN_MS_REDUCED = 1100;
+const REDUCED_REEL_TRAVEL_SLOTS = 16;
 const SOUND_STORAGE_KEY = 'miguelhub.gems.sound.v1';
 const FALLBACK_VIEWPORT_WIDTH = 480;
 const CONFETTI_COLORS = [
@@ -205,9 +207,10 @@ export function GemRoulette({
       winnerIndex: CASE_REEL_WINNER_INDEX,
     });
     const target = caseReelOffset(width, nextReel.winnerIndex, { jitter });
-    const start = reduced
-      ? target + CASE_CARD_PITCH * 2
-      : caseReelOffset(width, 1);
+    const startSlot = reduced
+      ? Math.max(0, nextReel.winnerIndex - REDUCED_REEL_TRAVEL_SLOTS)
+      : 1;
+    const start = caseReelOffset(width, startSlot);
 
     clearTimers();
     setReel(nextReel);
