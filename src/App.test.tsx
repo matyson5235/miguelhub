@@ -148,10 +148,24 @@ describe('App', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Like this track' }));
 
     expect(within(dialog).getByRole('button', { name: 'Unlike this track' })).toBeTruthy();
+    expect(within(dialog).getByTestId('shorts-heart-burst')).toBeTruthy();
     expect(within(dialog).getByTestId('shorts-toast').textContent).toMatch(/like this|tuned/i);
 
     await user.click(within(dialog).getByRole('button', { name: 'Close Shorts' }));
     expect(screen.queryByRole('dialog', { name: 'Miguel Hub Shorts' })).toBeNull();
+  });
+
+  it('opens the Gem Roulette from the header and closes it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Open Gem Roulette' }));
+    const dialog = screen.getByRole('dialog', { name: 'Gem Roulette' });
+    expect(within(dialog).getByTestId('gem-wheel')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Spin the gem roulette' })).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close Gem Roulette' }));
+    expect(screen.queryByRole('dialog', { name: 'Gem Roulette' })).toBeNull();
   });
 
   it('sorts by created order by default', () => {

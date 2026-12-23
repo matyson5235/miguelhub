@@ -150,6 +150,47 @@ describe('buildFeed', () => {
     expect(ids).toHaveLength(3);
     expect(new Set(ids).size).toBe(ids.length);
   });
+
+  it('caps one folder per batch and mixes other kinds even after many likes', () => {
+    const rapTracks = Array.from({ length: 24 }, (_, i) =>
+      makeTrack({
+        id: `rap-${i}`,
+        title: `Rap Battle ${i}`,
+        artist: `Rapper ${i}`,
+        tags: ['rap-battles', 'rap', 'battle'],
+        category: 'rap-battles',
+      }),
+    );
+    const otherTracks = (
+      ['miguel', 'brainrot', 'phonk', 'slowed', 'diddy'] as const
+    ).flatMap((category) =>
+      Array.from({ length: 5 }, (_, i) =>
+        makeTrack({
+          id: `${category}-${i}`,
+          title: `${category} track ${i}`,
+          category,
+          tags: [category],
+        }),
+      ),
+    );
+
+    let profile = emptyProfile();
+    for (const track of rapTracks.slice(0, 8)) {
+      profile = recordSignal(profile, track, 'like');
+    }
+
+    const feed = buildFeed([...rapTracks, ...otherTracks], profile, {
+      limit: 12,
+      random: () => 0.5,
+      views: new Map(),
+    });
+    expect(feed).toHaveLength(12);
+
+    const rapCount = feed.filter((track) => track.category === 'rap-battles').length;
+    const kinds = new Set(feed.map((track) => track.category));
+    expect(rapCount).toBeLessThanOrEqual(Math.ceil(12 * 0.35));
+    expect(kinds.size).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('similarTracks', () => {
@@ -167,6 +208,36 @@ describe('similarTracks', () => {
     // Same artist + folder + tags outranks the single shared tag.
     expect(similar[0].id).toBe('sibling');
     expect(similar.map((t) => t.id)).toContain('cousin');
+  });
+
+  it('spreads neighbours across folders so one genre never takes over the queue', () => {
+    const sameFolder = Array.from({ length: 6 }, (_, i) =>
+      makeTrack({
+        id: `same-${i}`,
+        title: `Spooky Funk ${i}`,
+        artist: 'DJ Bones',
+        tags: ['brainrot', 'spooky', 'funk'],
+        category: 'brainrot',
+      }),
+    );
+    const crossKind = makeTrack({
+      id: 'cross',
+      title: 'Spooky Funk Slowed',
+      artist: 'Other',
+      tags: ['spooky', 'funk'],
+      category: 'slowed',
+    });
+    const profile = recordSignal(emptyProfile(), anchor, 'like');
+    const similar = similarTracks(anchor, [anchor, ...sameFolder, crossKind], profile, {
+      limit: 2,
+      maxPerCategory: 1,
+      random: () => 0,
+      views: new Map(),
+    });
+
+    expect(similar).toHaveLength(2);
+    expect(similar.map((t) => t.category)).toContain('slowed');
+    expect(similar.filter((t) => t.category === 'brainrot')).toHaveLength(1);
   });
 });
 

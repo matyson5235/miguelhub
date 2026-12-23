@@ -1,0 +1,245 @@
+/* ─── Scroll progress signal bar ────────────────────────────────────────── */
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 250;
+  height: 3px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  background: linear-gradient(90deg, #c92f2f, #e63e3e 35%, #fb923c 70%, #fde047);
+  box-shadow: 0 0 14px rgba(230, 62, 62, 0.65), 0 0 28px rgba(251, 191, 36, 0.25);
+  will-change: transform;
+}
+
+.scroll-progress::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 8px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 12px #fde047;
+  opacity: 0.9;
+}
+
+/* ─── Track cards: scroll-driven reveal + crazy hover ───────────────────── */
+
+.track-card {
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.track-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.09) 45%,
+    rgba(230, 62, 62, 0.12) 52%,
+    transparent 66%
+  );
+  translate: -135% 0;
+  pointer-events: none;
+  transition: translate 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.track-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(253, 224, 71, 0.85), rgba(230, 62, 62, 0.65), rgba(168, 85, 247, 0.5));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .track-card:hover {
+    transform: translateY(-5px) scale(1.012);
+    border-color: var(--accent);
+    box-shadow:
+      0 14px 34px rgba(0, 0, 0, 0.55),
+      0 0 24px rgba(230, 62, 62, 0.22);
+  }
+  .track-card:hover::before { opacity: 1; }
+  .track-card:hover::after { translate: 135% 0; }
+  .track-card:hover .card-thumb img {
+    transform: scale(1.09) rotate(0.6deg);
+  }
+  .track-card:hover .card-play-btn {
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .track-card:hover .card-play-btn svg {
+    animation: card-play-pulse 0.9s ease-in-out infinite;
+  }
+  .track-card:hover .card-title {
+    color: var(--accent-text);
+    transition: color 0.2s ease;
+  }
+}
+
+.track-card:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 0.08s;
+}
+
+.card-thumb img {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-play-btn {
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+}
+
+/* Cards glide in as they scroll into view where scroll-driven animations exist. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .track-card {
+      animation: card-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+  }
+}
+
+@keyframes card-scroll-reveal {
+  from {
+    opacity: 0.22;
+    translate: 0 34px;
+    scale: 0.955;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes card-play-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.75)); }
+}
+
+/* ─── Favorite heart pop + particle burst ───────────────────────────────── */
+
+.fav-btn {
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.fav-btn:active { transform: scale(0.86); }
+.fav-btn-active {
+  animation: fav-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-color: rgba(251, 191, 36, 0.6);
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+}
+
+.fav-burst {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .fav-burst { top: 6px; right: 6px; width: 40px; height: 40px; }
+}
+
+.fav-burst::before,
+.fav-burst::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 224, 71, 0.9);
+  animation: fav-ring 0.55s ease-out forwards;
+}
+
+.fav-burst::after {
+  animation-delay: 0.08s;
+  border-color: rgba(230, 62, 62, 0.85);
+}
+
+.fav-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.9);
+  animation: fav-particle 0.62s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+  transform: translate(-50%, -50%) rotate(calc(var(--i) * 45deg)) translateY(-4px);
+}
+
+.fav-burst i:nth-child(3n) { background: #ff6b6b; }
+.fav-burst i:nth-child(3n + 1) { background: #fde047; }
+.fav-burst i:nth-child(3n + 2) { background: #fb923c; }
+
+@keyframes fav-pop {
+  0% { transform: scale(0.7) rotate(-12deg); }
+  45% { transform: scale(1.28) rotate(8deg); }
+  72% { transform: scale(0.94) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes fav-ring {
+  from { opacity: 0.9; scale: 0.35; }
+  to { opacity: 0; scale: 2.6; }
+}
+
+@keyframes fav-particle {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(calc(var(--i) * 45deg)) translateY(-4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(calc(var(--i) * 45deg)) translateY(-34px) scale(0.2);
+  }
+}
+
+/* ─── Hovering cards glow subtle on mobile taps ────────────────────────── */
+
+.track-card:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-card {
+    animation: none !important;
+    translate: none !important;
+    scale: none !important;
+  }
+  .track-card::after,
+  .fav-burst,
+  .card-play-btn svg {
+    animation: none !important;
+    transition: none !important;
+  }
+  .track-card:hover { transform: none; }
+}

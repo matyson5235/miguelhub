@@ -178,7 +178,10 @@ export function tasteScore(
 ): number {
   let score = 0;
 
-  score += profile.categoryWeights[track.category] ?? 0;
+  // Folder taste nudges the ranking, but is deliberately dampened so one
+  // liked folder can never drown out other kinds of tracks completely.
+  const categoryWeight = Math.max(-3, Math.min(3, profile.categoryWeights[track.category] ?? 0));
+  score += categoryWeight * 0.7;
 
   if (track.tags.length > 0) {
     let tagScore = 0;
@@ -222,7 +225,7 @@ function scoreAll(
   options: FeedOptions,
 ): { track: Track; score: number }[] {
   const random = options.random ?? Math.random;
-  const exploration = options.exploration ?? 0.55;
+  const exploration = options.exploration ?? 1.05;
   const scored: { track: Track; score: number }[] = [];
   for (const track of tracks) {
     const views = options.views?.get(track.youtubeId);
@@ -252,21 +255,60 @@ export function buildFeed(
 
   const picked: Track[] = [];
   const taken = new Set<string>();
-  const take = (allowRecent: boolean) => {
-    for (const { track } of scored) {
-      if (picked.length >= limit) return;
+  const categoryCounts = new Map<string, number>();
+  const artistCounts = new Map<string, number>();
+  // Never let one folder hog the feed: at most ~35% of a batch per folder,
+  // plus a rolling penalty for repeating folders/artists back to back.
+  const categoryCap = Math.max(1, Math.ceil(limit * 0.35));
+  let allowRecent = false;
+
+  while (picked.length < limit) {
+    let best: { entry: { track: Track; score: number }; adjusted: number } | null = null;
+    let bestAny: { entry: { track: Track; score: number }; adjusted: number } | null = null;
+
+    for (const entry of scored) {
+      const { track } = entry;
       if (taken.has(track.id)) continue;
       if (disliked.has(track.id)) continue;
       if (!allowRecent && recent.has(track.id)) continue;
-      taken.add(track.id);
-      picked.push(track);
-    }
-  };
 
-  take(false);
-  // If the user has watched almost everything, relax the recency filter.
-  // Explicit dislikes stay excluded.
-  take(true);
+      const categoryCount = categoryCounts.get(track.category) ?? 0;
+      const artistKey = track.artist.trim().toLowerCase();
+      const adjusted =
+        entry.score -
+        categoryCount * 0.85 -
+        (artistKey ? (artistCounts.get(artistKey) ?? 0) * 0.3 : 0);
+
+      if (!bestAny || adjusted > bestAny.adjusted) {
+        bestAny = { entry, adjusted };
+      }
+      if (categoryCount >= categoryCap) continue;
+      if (!best || adjusted > best.adjusted) {
+        best = { entry, adjusted };
+      }
+    }
+
+    // If the cap leaves nothing, allow the best remaining pick. If recency
+    // filtering is exhausted, relax it while still excluding explicit dislikes.
+    const choice = best ?? bestAny;
+    if (!choice) {
+      if (!allowRecent) {
+        allowRecent = true;
+        continue;
+      }
+      break;
+    }
+
+    const { track } = choice.entry;
+    picked.push(track);
+    taken.add(track.id);
+    categoryCounts.set(track.category, (categoryCounts.get(track.category) ?? 0) + 1);
+    const artistKey = track.artist.trim().toLowerCase();
+    if (artistKey) {
+      artistCounts.set(artistKey, (artistCounts.get(artistKey) ?? 0) + 1);
+    }
+  }
+
   return picked;
 }
 
@@ -275,11 +317,15 @@ export interface SimilarOptions {
   limit?: number;
   views?: ReadonlyMap<string, number>;
   random?: () => number;
+  /** At most this many picks from the anchor's own folder (default 1). */
+  maxPerCategory?: number;
 }
 
 /**
  * Closest neighbours to a track the user just liked: same folder, shared tags,
  * same artist and overlapping title words, nudged by the learned taste profile.
+ * Picks are spread across folders so liking one genre queues a similar track
+ * plus a cross-genre wildcard instead of a same-folder pile-up.
  */
 export function similarTracks(
   anchor: Track,
@@ -287,7 +333,8 @@ export function similarTracks(
   profile: ShortsProfile,
   options: SimilarOptions = {},
 ): Track[] {
-  const limit = options.limit ?? 3;
+  const limit = options.limit ?? 2;
+  const maxPerCategory = Math.max(1, options.maxPerCategory ?? 1);
   const exclude = new Set(options.excludeIds ?? []);
   exclude.add(anchor.id);
   const random = options.random ?? Math.random;
@@ -301,13 +348,13 @@ export function similarTracks(
     if (exclude.has(track.id)) continue;
 
     let score = 0;
-    if (track.category === anchor.category) score += 1.1;
+    if (track.category === anchor.category) score += 0.85;
 
     let sharedTags = 0;
     for (const tag of track.tags) {
       if (anchorTags.has(tag.toLowerCase())) sharedTags += 1;
     }
-    score += sharedTags * 0.85;
+    score += sharedTags * 0.9;
 
     if (anchorArtist && track.artist.trim().toLowerCase() === anchorArtist) {
       score += 1.2;
@@ -329,7 +376,32 @@ export function similarTracks(
   }
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map(({ track }) => track);
+
+  const picked: Track[] = [];
+  const categoryCounts = new Map<string, number>();
+  const taken = new Set<string>();
+
+  // First pass keeps one per folder; second pass fills any remaining slots.
+  for (const enforceCap of [true, false]) {
+    for (const { track } of scored) {
+      if (picked.length >= limit) return picked;
+      if (taken.has(track.id)) continue;
+      const count = categoryCounts.get(track.category) ?? 0;
+      if (track.category === anchor.category && count >= maxPerCategory) continue;
+      if (enforceCap && count >= 1) continue;
+      taken.add(track.id);
+      picked.push(track);
+      categoryCounts.set(track.category, count + 1);
+    }
+  }
+  // Last resort for tiny catalogs: fill remaining slots ignoring folder spread.
+  for (const { track } of scored) {
+    if (picked.length >= limit) break;
+    if (taken.has(track.id)) continue;
+    taken.add(track.id);
+    picked.push(track);
+  }
+  return picked;
 }
 
 /** The folder the user has liked most so far, if any. */

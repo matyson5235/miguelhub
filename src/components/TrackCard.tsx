@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import { TRACK_VIEWS } from '../data/track-views';
 import type { Track } from '../data/tracks';
 import { formatViews } from '../catalog/catalog';
@@ -27,6 +27,7 @@ export const TrackCard = memo(function TrackCard({
   active = false,
 }: TrackCardProps) {
   const views = TRACK_VIEWS.get(track.youtubeId);
+  const [favBurst, setFavBurst] = useState(0);
   return (
     <article
       className={`track-card ${active ? 'track-card-active' : ''}`}
@@ -89,12 +90,20 @@ export const TrackCard = memo(function TrackCard({
           aria-pressed={favorite}
           onClick={(event) => {
             event.stopPropagation();
+            if (!favorite) setFavBurst((burst) => burst + 1);
             onToggleFavorite(track.id);
           }}
           style={{ touchAction: 'manipulation' }}
         >
           {favorite ? '★' : '☆'}
         </button>
+        {favBurst > 0 && (
+          <span key={favBurst} className="fav-burst" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <i key={i} style={{ '--i': i } as CSSProperties} />
+            ))}
+          </span>
+        )}
       </div>
       <div className="card-body">
         <p className="card-title">{track.title}</p>

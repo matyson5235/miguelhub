@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ChevronDown,
   ChevronUp,
@@ -70,6 +70,8 @@ export function ShortsFeed({
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [heartBurst, setHeartBurst] = useState(0);
+  const [dislikeBurst, setDislikeBurst] = useState(0);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -194,7 +196,11 @@ export function ShortsFeed({
     const next = recordSignal(profile, current, 'like');
     if (!isFavorite) onToggleFavorite(current.id);
 
-    // Queue close neighbours (same folder/tags/artist/keywords) right after this one.
+    setHeartBurst((burst) => burst + 1);
+
+    // Queue close neighbours (same folder/tags/artist/keywords) right after
+    // this one, but spread them across folders so likes never trap the feed
+    // in a single genre.
     const head = feed.slice(0, index + 1);
     const tail = feed.slice(index + 1);
     const exclude = new Set<string>([
@@ -205,12 +211,24 @@ export function ShortsFeed({
     ]);
     const similar = similarTracks(current, tracks, next, {
       excludeIds: exclude,
-      limit: 3,
+      limit: 2,
+      maxPerCategory: 1,
       views: TRACK_VIEWS,
     });
 
     if (similar.length > 0) {
-      setFeed([...head, ...similar, ...tail]);
+      if (tail.length > 0) {
+        // One immediate neighbour, then let the varied feed breathe before
+        // the optional cross-genre wildcard.
+        const arranged = [similar[0]];
+        for (let i = 1; i < similar.length; i += 1) {
+          if (tail[i - 1]) arranged.push(tail[i - 1]);
+          arranged.push(similar[i]);
+        }
+        setFeed([...head, ...arranged, ...tail.slice(similar.length - 1)]);
+      } else {
+        setFeed([...head, ...similar]);
+      }
     }
     setProfile(next);
     saveShortsProfile(next);
@@ -227,7 +245,8 @@ export function ShortsFeed({
     setProfile(next);
     saveShortsProfile(next);
     if (favorites.has(current.id)) onToggleFavorite(current.id);
-    showToast('Got it — less like this');
+    setDislikeBurst((burst) => burst + 1);
+    showToast('Got it — less like this, more variety');
     advance(1, { recordSkip: false });
   }, [advance, current, favorites, onToggleFavorite, profile, showToast]);
 
@@ -347,14 +366,49 @@ export function ShortsFeed({
         style={{ backgroundImage: `url(${thumbUrl(current.youtubeId)})` }}
       />
 
+      {heartBurst > 0 && (
+        <div
+          key={`heart-${heartBurst}`}
+          className="shorts-heart-burst"
+          data-testid="shorts-heart-burst"
+          aria-hidden="true"
+        >
+          <span className="shorts-heart-ring" />
+          <span className="shorts-heart-ring shorts-heart-ring-late" />
+          <span className="shorts-heart-stamp">
+            <Heart size={112} fill="currentColor" />
+          </span>
+          {Array.from({ length: 12 }, (_, i) => (
+            <span
+              key={i}
+              className="shorts-heart-particle"
+              style={{ '--i': i } as CSSProperties}
+            >
+              <Heart size={12 + (i % 4) * 5} fill="currentColor" />
+            </span>
+          ))}
+        </div>
+      )}
+
+      {dislikeBurst > 0 && (
+        <div
+          key={`dislike-${dislikeBurst}`}
+          className="shorts-dislike-burst"
+          data-testid="shorts-dislike-burst"
+          aria-hidden="true"
+        >
+          <ThumbsDown size={92} />
+        </div>
+      )}
+
       <header className="shorts-top">
         <span className="shorts-brand">
           <Sparkles size={15} aria-hidden="true" /> Miguel Hub <strong>Shorts</strong>
         </span>
         <span className="shorts-tune" data-testid="shorts-tune">
           {tunedFolder
-            ? `More ${FOLDER_MAP[tunedFolder as Category]?.label ?? tunedFolder}`
-            : 'For you'}
+            ? `More ${FOLDER_MAP[tunedFolder as Category]?.label ?? tunedFolder} + variety`
+            : 'For you + variety'}
         </span>
         <button
           type="button"

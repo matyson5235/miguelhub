@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Gem } from 'lucide-react';
 import {
   COLLECTIONS,
   FOLDER_MAP,
@@ -44,6 +45,9 @@ import { PlayerDock } from './components/PlayerDock';
 import { SpotifyExportDialog } from './components/SpotifyExportDialog';
 import { TrackCard } from './components/TrackCard';
 import { ShortsFeed } from './components/ShortsFeed';
+import { GemRoulette } from './components/GemRoulette';
+import { ScrollProgress } from './components/ScrollProgress';
+import './styles/animations.css';
 
 function pathToLegal(pathname: string): LegalSlug | null {
   const segment = pathname.replace(/^\//, '').replace(/\/$/, '');
@@ -176,6 +180,7 @@ export default function App() {
   const [roomOpen, setRoomOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [shortsOpen, setShortsOpen] = useState(false);
+  const [gemsOpen, setGemsOpen] = useState(false);
   const [player, setPlayer] = useState<PlayerState>(INITIAL_PLAYER);
   const [sharedFavorites, setSharedFavorites] = useState<string[]>(() =>
     typeof window !== 'undefined' ? readSharedFavorites(window.location.search) : [],
@@ -362,7 +367,33 @@ export default function App() {
     setPlayer((prev) => (prev.queue.length ? { ...prev, playing: false } : prev));
     setRoomOpen(false);
     setAccountOpen(false);
+    setGemsOpen(false);
     setShortsOpen(true);
+  }, []);
+
+  const openGems = useCallback(() => {
+    setPlayer((prev) => (prev.queue.length ? { ...prev, playing: false } : prev));
+    setRoomOpen(false);
+    setAccountOpen(false);
+    setShortsOpen(false);
+    setGemsOpen(true);
+  }, []);
+
+  const playGem = useCallback((track: Track, queue: readonly Track[]) => {
+    const target = trackToRef(track);
+    if (target === null) return;
+    const refs = queue
+      .map((item) => trackToRef(item))
+      .filter((ref): ref is TrackRef => ref !== null);
+    const index = refs.indexOf(target);
+    setPlayer((prev) => ({
+      queue: index >= 0 && refs.length > 0 ? refs : [target],
+      index: index >= 0 ? index : 0,
+      playing: true,
+      expanded: false,
+      playToken: prev.playToken + 1,
+    }));
+    setGemsOpen(false);
   }, []);
 
   // Keyboard shortcuts: "/" search, Space play/pause, Alt+←/→ prev/next.
@@ -376,7 +407,7 @@ export default function App() {
           target!.tagName === 'SELECT' ||
           target!.isContentEditable);
 
-      if (shortsOpen) return;
+      if (shortsOpen || gemsOpen) return;
       if (event.key === '/' && !typing && !accountOpen && !roomOpen && !legal) {
         event.preventDefault();
         searchRef.current?.focus();
@@ -397,7 +428,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [accountOpen, handleNext, handlePrev, legal, player.queue.length, roomOpen, shortsOpen, togglePlay]);
+  }, [accountOpen, gemsOpen, handleNext, handlePrev, legal, player.queue.length, roomOpen, shortsOpen, togglePlay]);
 
   // Mobile-friendly infinite scroll; the button stays as a fallback.
   useEffect(() => {
@@ -476,6 +507,7 @@ export default function App() {
 
   return (
     <>
+      <ScrollProgress />
       <a href="#vault" className="skip-link">
         Skip to tracks
       </a>
@@ -501,6 +533,17 @@ export default function App() {
           <div className="header-actions">
             <button
               type="button"
+              className="gem-toggle"
+              onClick={openGems}
+              aria-label="Open Gem Roulette"
+              style={{ touchAction: 'manipulation' }}
+            >
+              <Gem size={13} aria-hidden="true" />
+              <span className="gem-label-long">Roulette</span>
+              <span className="gem-label-short">Gems</span>
+            </button>
+            <button
+              type="button"
               className="shorts-toggle"
               onClick={openShorts}
               aria-label="Open Miguel Hub Shorts"
@@ -520,6 +563,7 @@ export default function App() {
                   onClick={() => {
                     setAccountOpen(true);
                     setRoomOpen(false);
+                    setGemsOpen(false);
                   }}
                   aria-label="Account settings"
                   title={profileApi.profile?.username ? `@${profileApi.profile.username}` : 'Account settings'}
@@ -550,6 +594,7 @@ export default function App() {
               onClick={() => {
                 setRoomOpen((open) => !open);
                 setAccountOpen(false);
+                setGemsOpen(false);
               }}
               style={{ touchAction: 'manipulation' }}
             >
@@ -590,18 +635,30 @@ export default function App() {
                 enterKeyHint="search"
               />
             </div>
-            <button
-              type="button"
-              className="shorts-hero-cta"
-              onClick={openShorts}
-              style={{ touchAction: 'manipulation' }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="6,3 21,12 6,21" />
-              </svg>
-              Open Miguel Hub Shorts
-              <span>swipe the vault</span>
-            </button>
+            <div className="hero-ctas">
+              <button
+                type="button"
+                className="gem-hero-cta"
+                onClick={openGems}
+                style={{ touchAction: 'manipulation' }}
+              >
+                <Gem size={15} aria-hidden="true" />
+                Spin the Gem Roulette
+                <span>best songs only</span>
+              </button>
+              <button
+                type="button"
+                className="shorts-hero-cta"
+                onClick={openShorts}
+                style={{ touchAction: 'manipulation' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6,3 21,12 6,21" />
+                </svg>
+                Open Miguel Hub Shorts
+                <span>swipe the vault</span>
+              </button>
+            </div>
           </section>
 
           {/* ── Collections (tier 1) ─────────────────────────────────────── */}
@@ -916,6 +973,16 @@ export default function App() {
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           onClose={() => setShortsOpen(false)}
+        />
+      )}
+
+      {gemsOpen && !legal && (
+        <GemRoulette
+          tracks={REAL_TRACKS}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          onPlayGem={playGem}
+          onClose={() => setGemsOpen(false)}
         />
       )}
 
