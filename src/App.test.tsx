@@ -137,6 +137,23 @@ describe('App', () => {
     expect(screen.getByTestId('result-count').textContent).toBe(before);
   });
 
+  it('opens Miguel Hub Shorts and liking tunes the feed', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Open Miguel Hub Shorts' }));
+    const dialog = screen.getByRole('dialog', { name: 'Miguel Hub Shorts' });
+    expect(within(dialog).getByTestId('shorts-slide')).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Like this track' }));
+
+    expect(within(dialog).getByRole('button', { name: 'Unlike this track' })).toBeTruthy();
+    expect(within(dialog).getByTestId('shorts-toast').textContent).toMatch(/like this|tuned/i);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Close Shorts' }));
+    expect(screen.queryByRole('dialog', { name: 'Miguel Hub Shorts' })).toBeNull();
+  });
+
   it('sorts by created order by default', () => {
     render(<App />);
 

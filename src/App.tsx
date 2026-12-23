@@ -3,6 +3,7 @@ import {
   COLLECTIONS,
   FOLDER_MAP,
   FOLDERS,
+  REAL_TRACKS,
   SUBFILTERS,
   type Category,
   type FolderMeta,
@@ -42,6 +43,7 @@ import { AccountPanel } from './components/AccountPanel';
 import { PlayerDock } from './components/PlayerDock';
 import { SpotifyExportDialog } from './components/SpotifyExportDialog';
 import { TrackCard } from './components/TrackCard';
+import { ShortsFeed } from './components/ShortsFeed';
 
 function pathToLegal(pathname: string): LegalSlug | null {
   const segment = pathname.replace(/^\//, '').replace(/\/$/, '');
@@ -173,6 +175,7 @@ export default function App() {
   const [legal, navigateLegal] = useLegalRoute();
   const [roomOpen, setRoomOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [shortsOpen, setShortsOpen] = useState(false);
   const [player, setPlayer] = useState<PlayerState>(INITIAL_PLAYER);
   const [sharedFavorites, setSharedFavorites] = useState<string[]>(() =>
     typeof window !== 'undefined' ? readSharedFavorites(window.location.search) : [],
@@ -354,6 +357,14 @@ export default function App() {
     }));
   }, []);
 
+  const openShorts = useCallback(() => {
+    // Pause the main player so two videos never play over each other.
+    setPlayer((prev) => (prev.queue.length ? { ...prev, playing: false } : prev));
+    setRoomOpen(false);
+    setAccountOpen(false);
+    setShortsOpen(true);
+  }, []);
+
   // Keyboard shortcuts: "/" search, Space play/pause, Alt+←/→ prev/next.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -365,6 +376,7 @@ export default function App() {
           target!.tagName === 'SELECT' ||
           target!.isContentEditable);
 
+      if (shortsOpen) return;
       if (event.key === '/' && !typing && !accountOpen && !roomOpen && !legal) {
         event.preventDefault();
         searchRef.current?.focus();
@@ -385,7 +397,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [accountOpen, handleNext, handlePrev, legal, player.queue.length, roomOpen, togglePlay]);
+  }, [accountOpen, handleNext, handlePrev, legal, player.queue.length, roomOpen, shortsOpen, togglePlay]);
 
   // Mobile-friendly infinite scroll; the button stays as a fallback.
   useEffect(() => {
@@ -487,6 +499,18 @@ export default function App() {
             <span>Miguel <strong>Hub</strong></span>
           </a>
           <div className="header-actions">
+            <button
+              type="button"
+              className="shorts-toggle"
+              onClick={openShorts}
+              aria-label="Open Miguel Hub Shorts"
+              style={{ touchAction: 'manipulation' }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6,3 21,12 6,21" />
+              </svg>
+              Shorts
+            </button>
             <span className="track-count">{TOTAL_TRACK_COUNT.toLocaleString('en')} tracks</span>
             {auth.configured &&
               (auth.user ? (
@@ -566,6 +590,18 @@ export default function App() {
                 enterKeyHint="search"
               />
             </div>
+            <button
+              type="button"
+              className="shorts-hero-cta"
+              onClick={openShorts}
+              style={{ touchAction: 'manipulation' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6,3 21,12 6,21" />
+              </svg>
+              Open Miguel Hub Shorts
+              <span>swipe the vault</span>
+            </button>
           </section>
 
           {/* ── Collections (tier 1) ─────────────────────────────────────── */}
@@ -873,6 +909,15 @@ export default function App() {
           ))}
         </nav>
       </footer>
+
+      {shortsOpen && !legal && (
+        <ShortsFeed
+          tracks={REAL_TRACKS}
+          favorites={favorites}
+          onToggleFavorite={toggleFavorite}
+          onClose={() => setShortsOpen(false)}
+        />
+      )}
 
       {roomOpen && !legal && (
         <RoomPanel auth={auth} room={room} onClose={() => setRoomOpen(false)} />
