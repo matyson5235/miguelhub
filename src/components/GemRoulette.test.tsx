@@ -43,7 +43,9 @@ describe('GemRoulette', () => {
     );
 
     expect(screen.getByRole('dialog', { name: 'Gem Roulette' })).toBeTruthy();
-    expect(screen.getByTestId('gem-wheel')).toBeTruthy();
+    const reel = screen.getByTestId('gem-wheel');
+    expect(reel).toBeTruthy();
+    expect(reel.querySelectorAll('.case-item').length).toBeGreaterThan(10);
 
     const spin = screen.getByRole('button', { name: 'Spin the gem roulette' });
     fireEvent.click(spin);
@@ -60,6 +62,9 @@ describe('GemRoulette', () => {
 
     const result = screen.getByTestId('gem-result');
     expect(within(result).getByRole('heading')).toBeTruthy();
+    expect(within(result).getByTestId('gem-rarity').textContent).toMatch(
+      /Rare special|Covert|Classified|Restricted|Mil-spec/,
+    );
     expect(within(result).getByRole('button', { name: /play this gem/i })).toBeTruthy();
 
     fireEvent.click(within(result).getByRole('button', { name: /play this gem/i }));
@@ -94,5 +99,22 @@ describe('GemRoulette', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the user mute and unmute case sounds', () => {
+    render(
+      <GemRoulette
+        tracks={tracks}
+        favorites={new Set()}
+        onToggleFavorite={vi.fn()}
+        onPlayGem={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mute case sounds' }));
+    expect(screen.getByRole('button', { name: 'Unmute case sounds' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Unmute case sounds' }));
+    expect(screen.getByRole('button', { name: 'Mute case sounds' })).toBeTruthy();
   });
 });
